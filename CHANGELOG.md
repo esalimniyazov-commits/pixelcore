@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 2.9.0 — 2026-11-28 (jonli effektlar)
+- **Piksel-splash (14):** sessiyada bir marta, ~1.4 soniya: logotip bloklari to'rt tomondan uchib kelib yig'iladi, markaz nuqtasi "chiqadi", so'ng qoplama so'nadi. `js/boot.js` (<head>da, sahifa chizilishidan oldin) `<html class="sp">` qo'yadi va `fx-trans.css`ni yuklaydi — kontent miltillamaydi. Qoplama bosishlarga xalaqit bermaydi.
+- **Piksel-parda (1):** ichki havolani bosganda ekran diagonal bo'ylab piksel bloklari bilan yopiladi (~300 ms), yangi sahifa shu parda ostida ochilib, bloklar so'nadi. Klaviatura yorlig'i (G+harf) ham shunday o'tadi. Ishlamaydi: Ctrl/Cmd/Shift bilan bosish, `target=_blank`, `download`, `data-link`, tashqi sayt, `#havola`, `/api/`, admin; bfcache'dan qaytganda tozalanadi.
+- **Parallaks piksel fon (2):** bosh sahifa hero'sida 3 qatlam (yulduzlar, binafsha uchqunlar, yirik piksel bulutlar); kursor va scroll bilan turli tezlikda siljiydi, bulutlar sekin suzadi. Telefonda yengilroq (kamroq nuqta, faqat scroll).
+- **Kun vaqti nuri (3):** tong (5–8) iliq to'q sariq, kun (8–17) ko'k, shom (17–21) pushti, tun (21–5) indigo; juda yengil gradient (`#fxTod`), har 5 daqiqada yangilanadi. Sinash: `?tod=dawn|day|dusk|night`.
+- **8-bit ovoz (4):** tugmalar, sevimli (ko'tariluvchi/tushuvchi melodiya), sahifa o'tishi. **Sukut bo'yicha O'CHIQ**; pastki qismdagi "Ovoz effektlari: öçiq/yoqiq" tugmasi bilan yoqiladi (`localStorage["pc-sfx"]`). Tovushlar fayl emas — Web Audio bilan hosil qilinadi; o'chiq paytda AudioContext ham yaratilmaydi; fon varaqada jim.
+- Hammasi `prefers-reduced-motion`da (splash, parda, parallaks) o'chadi; Telegram Mini App'da splash va parda yo'q (`pc-tg`). Kun vaqti nuri va ovoz tugmasi qoladi.
+- `privacy.html` (3 til): ovoz tanlovi va sessiya texnik belgilari (`pc-sp`, `pc-tr`, `pc-tg`) haqida jumla.
+- Yangi fayllar: `js/boot.js`, `fx-trans.css`; 11 sahifa `<head>`iga `boot.js`; `js/fx.js` kengaytirildi; `dict.js` +2 kalit; Service Worker `pc-v2.9.0`.
+- Eski `tests/e2e.js`: til saqlanishi tekshiruvi sahifa o'tishi 300 ms kechikishini kutadigan qilindi.
+- Testlar: `tests/fx.test.js` (69), `tests/fx2.e2e.js` (60).
+- **O'chirish:** parda — `fx.js`da `curtain(playSfx)` chaqiruvini; splash — sahifalardagi `boot.js` qatorini; parallaks — `parallax()` chaqiruvini olib tashlang.
+
 ## 2.8.0 — 2026-11-27 (o'yin sahifasi: `app.html`)
 - **Har bir o'yin o'z rangida:** muqova (yoki ikonka) rasmidan asosiy ton brauzerning o'zida aniqlanadi (32×32 canvas, kulrang/qora/oq/shaffof piksellar hisobga olinmaydi) va sahifa nuri, tugmalar, belgilar, bo'lim sarlavhalari, vaqt chizig'i va reyting chiziqlari shu rangga bo'yaladi. Tugma matni rangga qarab oq yoki to'q tanlanadi (kontrast ≥ 4.4:1, barcha tonlar sinalgan). Muqova bo'lmasa yoki rasm boshqa saytdan bo'lib o'qib bo'lmasa — o'yin id'sidan hosil bo'lgan 6 ta rangdan biri (har safar bir xil). Brend (qora fon, piksel uslub) o'zgarmaydi.
 - **Yangi hero:** muqovaning xira katta fon nuri (sahifa kengligida), kursorga qarab 3D buriladigan muqova (fx.js), ikonka muqova ustida yarim chiqib turadi, katta sarlavha, kirishda yumshoq animatsiya. Muqova bo'lmasa — piksel katakli fon. Sarlavha ostida reyting belgisi ("★ 4.7 · Sharhlar: 3").

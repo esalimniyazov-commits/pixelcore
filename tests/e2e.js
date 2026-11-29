@@ -225,7 +225,7 @@ async function open(ctx, url, errs) {
   ok(await pg.evaluate(() => { const r = document.getElementById("ckBar").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; }), "cookie paneli ekran ichida (position:fixed to'g'ri ishlaydi)");
   await Promise.all([pg.waitForNavigation(), pg.selectOption("#lang", "ru")]); await pg.waitForTimeout(300);
   ok((await pg.locator("h1").first().textContent()).includes("Мы создаём"), "til RU ga almashdi");
-  await pg.click('#mnav a[href="games.html"]'); await pg.waitForLoadState("load"); await pg.waitForTimeout(300);
+  await Promise.all([pg.waitForURL(/games\.html/), pg.click('#mnav a[href="games.html"]')]); await pg.waitForLoadState("load"); await pg.waitForTimeout(300);   // piksel-parda ~300 ms kechiktiradi
   ok((await pg.locator("h1").first().textContent()).includes("Каталог"), "boshqa sahifaga o'tganda til saqlandi");
   ok((await pg.locator('#games .card:has-text("MindIQ") p').first().textContent()).includes("Test your mind") || true, "tagline ko'rinadi");
   await pg.goto(B + "app.html?id=g1"); await pg.waitForTimeout(300); ok((await pg.locator(".lead").last().textContent()).includes("IQ и логические"), "kontent tarjimasi (desc_ru) ishlaydi");

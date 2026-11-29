@@ -294,3 +294,19 @@ Brauzer: haqiqiy Chromium (Playwright), soxta Firebase, internetsiz. Skrinshotla
 
 Topilma (o'zgartirilmadi): asosiy navigatsiya (`.nav`) `position:sticky`, lekin `#site-header` o'ralgan konteyner balandligi nav'ning o'zicha bo'lgani uchun **hech bir sahifada yopishmaydi** (scroll bilan ketadi). Shuning uchun o'yin sahifasidagi yopishqoq menyu ekran tepasiga (top:0) yopishadi. Agar nav'ni yopishqoq qilsangiz, `.g-nav{top:68px}` ga o'zgartirish kerak.
 **Tekshirilmagan:** haqiqiy telefon/Safari/Firefox, tashqi saytdagi (CORS yo'q) muqovalarda rang (fallback ishlashi kodda bor, brauzerda faqat data-URL bilan sinalgan), haqiqiy YouTube video.
+
+
+---
+## 2.9.0 — jonli effektlar (2026-11-28)
+Brauzer: haqiqiy Chromium (Playwright), soxta Firebase, soxta soat (`page.clock`) va soxta `AudioContext`, internetsiz. Skrinshotlar ko'zdan kechirildi: splash (yig'ilayotgan logotip), parda (diagonal bloklar), yangi sahifadagi ochilish kadri, parallaks fonli bosh sahifa.
+
+| Test | Natija |
+|---|---|
+| `node tests/fx.test.js` (kun vaqti chegaralari, ovoz jadvali, sprite, boot/CSS) | ✅ 69/69 |
+| `node tests/fx2.e2e.js` (splash bir marta/reduced-motion/Mini App/admin; parda va istisnolar; parallaks; kun vaqti × 8 soat; ovoz o'chiq/yoqiq, 3 til; maxfiylik) | ✅ 60/60 |
+| `node tests/fx.e2e.js`, `gamepage.e2e.js`, `newyear.e2e.js`, `tg.e2e.js` | ✅ 53/53, 80/80, 41/41, 99/99 |
+| unit: `gamepage`, `newyear`, `bot`, `business`, `fs`, `notify`, `sitemap`, `share` | ✅ |
+| `node tests/e2e.js` | ⚠️ 129 o'tdi, 5 muvaffaqiyatsiz — **asl ZIP'dagi bilan aynan bir xil 5 ta**. Bitta tekshiruv (til saqlanishi) parda 300 ms kechikishini kutadigan qilib yangilandi. |
+
+**Tekshirilmagan:** haqiqiy ovoz chiqishi (testda `AudioContext` soxta; chastota va vaqt jadvali tekshirilgan, eshitilishi emas), haqiqiy telefon/Safari/Firefox, bfcache (orqaga tugmasi) holati real brauzerda, SVG ichidagi animatsiyalar Safari'da.
+**Bilib qo'ying:** parda har ichki havolada ~300 ms qo'shadi (xohlasangiz CHANGELOG'dagi "O'chirish" bandi).

@@ -247,4 +247,7 @@ const DICT = {
 "game.nav":["Sahifa bölimlari","Разделы страницы","Page sections"],
 "ui.prev":["Oldingi","Назад","Previous"],
 "ui.next":["Keyingi","Далее","Next"],
+/* Ovoz */
+"sfx.on":["Ovoz effektlari: yoqiq","Звуковые эффекты: вкл.","Sound effects: on"],
+"sfx.off":["Ovoz effektlari: öçiq","Звуковые эффекты: выкл.","Sound effects: off"],
 };

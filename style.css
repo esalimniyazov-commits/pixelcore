@@ -364,6 +364,21 @@ html.tg .g-nav{top:var(--tg-t,0px)}
 .rbar em{font-style:normal;text-align:right}
 @media(max-width:560px){.rsum{grid-template-columns:1fr;padding:18px}}
 
+/* ===== Parallaks piksel fon (bosh sahifa) va kun vaqti nuri ===== */
+html.fx .hero{isolation:isolate}
+.fx-par{position:absolute;z-index:-1;top:-90px;bottom:-70px;left:calc(50% - 50vw);right:calc(50% - 50vw);overflow:hidden;pointer-events:none;
+  -webkit-mask-image:linear-gradient(transparent,#000 14%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 84%,transparent)}
+.fx-par>div{position:absolute;inset:0;will-change:transform}
+.fx-par i{position:absolute;left:0;top:0;display:block}
+.fx-par .l3 i{animation:parDrift 55s ease-in-out infinite alternate}
+@keyframes parDrift{to{transform:translateX(70px)}}
+#fxTod{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(1000px 460px at 50% -6%,var(--td1),transparent 70%),radial-gradient(800px 360px at 10% 108%,var(--td2),transparent 70%)}
+html[data-tod=dawn]{--td1:rgba(251,146,60,.15);--td2:rgba(244,114,182,.10)}
+html[data-tod=day]{--td1:rgba(56,189,248,.12);--td2:rgba(124,58,237,.10)}
+html[data-tod=dusk]{--td1:rgba(244,114,182,.14);--td2:rgba(251,146,60,.09)}
+html[data-tod=night]{--td1:rgba(99,102,241,.14);--td2:rgba(124,58,237,.12)}
+#sfxBtn:hover{color:var(--v4)}
+
 /* ===== Telegram Mini App (faqat <html class="tg">, ya'ni Mini App ichida; oddiy brauzerda hech narsa o'zgarmaydi) =====
    Dizayn (qora + binafsha neon) o'zgarmaydi. Telegram o'zgaruvchilari (--tg-safe-area-inset-*, --tg-content-safe-area-inset-*)
    telegram-web-app.js tomonidan qo'yiladi; qiymat kelmagan bo'lsa 0px ishlatiladi. */

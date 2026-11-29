@@ -20,4 +20,29 @@ const DICT = new Function(fs.readFileSync(path.join(root, "js/dict.js"), "utf8")
 const css = fs.readFileSync(path.join(root, "style.css"), "utf8");
 ["#fxGlow", "html.fx .rv", ".fx-top", "#fxBar", ".skel", ".pxl", "@keyframes fxpress", "@keyframes fxpop", ".kb-list"].forEach(k => ok(css.includes(k), "style.css: " + k));
 ok(!/https?:\/\/(?!www\.w3\.org)/.test(fs.readFileSync(path.join(root, "js/fx.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")), "fx.js'da tashqi manzil yo'q");
+console.log("\n[5] kun vaqti, ovoz jadvali, parallaks yordamchilari");
+[[0, "night"], [4, "night"], [5, "dawn"], [7, "dawn"], [8, "day"], [16, "day"], [17, "dusk"], [20, "dusk"], [21, "night"], [23, "night"]].forEach(([h, p]) => ok(FX.todOf(h) === p, h + ":00 → " + p));
+ok(["click", "on", "off", "nav"].every(k => Array.isArray(FX.SFX[k]) && FX.SFX[k].length >= 2), "4 ta ovoz: click, on, off, nav");
+ok(Object.values(FX.SFX).every(a => a.every(n => n[0] >= 200 && n[0] <= 2000 && n[1] >= 0 && n[2] > 0 && n[2] <= 200 && ["square", "triangle", "sine"].includes(n[3]) && n[4] > 0 && n[4] <= 0.08)), "chastota 200–2000 Hz, ≤200 ms, past balandlik (≤0.08), to'g'ri to'lqin");
+ok(FX.SFX.on.map(n => n[0]).join() === "523,659,784" && FX.SFX.off.map(n => n[0]).join() === "784,587,392", "'on' ko'tariluvchi, 'off' tushuvchi arpedjio");
+ok(FX.SFX.click.every(n => n[1] + n[2] <= 100), "bosish tovushi 100 ms ichida tugaydi");
+let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const sp = FX.sprite(rnd, 800, 600, 50, 4, "red").split(","); ok(sp.length === 50, "sprite: 50 ta nuqta");
+ok(sp.every(s => { const m = /^(\d+)px (\d+)px 0 0 red$/.exec(s); return m && +m[1] <= 796 && +m[2] <= 596; }), "barcha nuqtalar chegara ichida (x ≤ w-size, y ≤ h-size)");
+ok(FX.sprite(() => 0.999, 100, 100, 1, 4, "x") === "95px 95px 0 0 x" && FX.sprite(() => 0, 100, 100, 1, 4, "x") === "0px 0px 0 0 x", "chegara qiymatlarida to'g'ri");
+ok(FX.sprite(rnd, 2, 2, 3, 4, "c").split(",").length === 3, "kichik maydonda ham yiqilmaydi");
+ok(FX.CLOUDS.length === 2 && FX.CLOUDS.every(c => c.every(p => p[0] >= 0 && p[1] >= 0)) && FX.CLOUDS.every(c => !c.some(p => p[0] === 0 && p[1] === 0)), "bulut shakllari: manfiy emas, (0,0) bo'sh");
+ok(FX.cloudShadow(10, 20, [[1, 0], [0, 1]], 14, "c") === "24px 20px 0 0 c,10px 34px 0 0 c", "cloudShadow: siljish va blok o'lchami");
+
+console.log("\n[6] boot.js va fx-trans.css");
+const boot = fs.readFileSync(path.join(root, "js/boot.js"), "utf8"), tcss = fs.readFileSync(path.join(root, "fx-trans.css"), "utf8"), sw2 = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+ok(sw2.includes('"js/boot.js"') && sw2.includes('"fx-trans.css"'), "sw.js keshida boot.js va fx-trans.css");
+const pages = fs.readdirSync(root).filter(f => f.endsWith(".html") && !["404.html", "offline.html", "admin.html"].includes(f));
+ok(pages.length >= 8 && pages.every(f => fs.readFileSync(path.join(root, f), "utf8").includes('<script src="js/boot.js"></script>')), "boot.js " + pages.length + " ta sahifa <head>ida (404/offline/admin'dan tashqari)");
+ok(pages.every(f => { const h = fs.readFileSync(path.join(root, f), "utf8"); return h.indexOf("js/boot.js") < h.indexOf("</head>") && h.indexOf("js/boot.js") > h.indexOf("style.css"); }), "boot.js <head> ichida, style.css'dan keyin");
+ok(/prefers-reduced-motion/.test(boot) && /tgWebApp/.test(boot) && /< 5000/.test(boot), "boot.js: reduced-motion, Telegram va eskirgan belgi (5 s) tekshiruvlari");
+ok(["html.sp::before", "html.tr-out::after", "html.tr-in::after", "@keyframes spOut", "@keyframes trEnd"].every(k => tcss.includes(k)) && !/https?:\/\/(?!www\.w3\.org)/.test(tcss), "fx-trans.css: splash va parda qoidalari, tashqi manzil yo'q");
+ok((tcss.match(/%3Crect/g) || []).length === 224, "parda: 2 × (14×8) = 224 ta katak");
+ok(!/\.sp::before[^}]*pointer-events:auto/.test(tcss) && /html\.sp::before\{[^}]*pointer-events:none/.test(tcss) && /html\.tr-in::after\{[^}]*pointer-events:none/.test(tcss) && /html\.tr-out::after\{[^}]*pointer-events:none/.test(tcss), "uchala qoplama ham bosishlarga xalaqit bermaydi");
+
 console.log("\n" + (fail ? "XATO: " + fail : "OK") + " (" + pass + " ta o'tdi)"); process.exit(fail ? 1 : 0);

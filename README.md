@@ -18,6 +18,7 @@ Mahalliy ko'rish: `npx serve .` yoki VSCodium'da Live Server (Service Worker faq
 index.html games.html app.html news.html article.html about.html
 services.html contact.html profile.html admin.html privacy.html 404.html offline.html
 style.css                 — butun dizayn tizimi (qora / to'q binafsha / neon binafsha)
+js/boot.js  fx-trans.css — splash va sahifa-o'tish pardasi (boot.js <head>da)
 js/fx.js                  — qulaylik va jilo (kursor nuri, qiyalik, reveal, klaviatura yorliqlari, scroll chizig'i); skeleton'lar core.js'da
 newyear.css  js/newyear.js — Yangi yil mavzusi (faqat mavsumda yuklanadi; links.js -> NEWYEAR)
 firebase.js               — Firebase sozlamasi (MAVJUD loyiha), ADMIN_EMAILS (faqat tugma uchun)
@@ -33,6 +34,10 @@ vercel.json robots.txt
 tests/                    — i18n tekshiruvi, E2E (Playwright + soxta Firebase), sitemap testi
 tools/gen-pages.py        — HTML sahifalarni bir qolipdan qayta yaratadi (ixtiyoriy)
 ```
+
+## Jonli effektlar (`js/fx.js`, `js/boot.js`, `fx-trans.css`)
+Splash (sessiyada bir marta), piksel-parda (havolalar orasida, +300 ms), parallaks fon (bosh sahifa), kun vaqti nuri (`?tod=night` bilan sinang), ixtiyoriy 8-bit ovoz (sukut bo'yicha o'chiq). `prefers-reduced-motion` va Telegram Mini App'da splash/parda ishlamaydi.
+Testlar: `node tests/fx.test.js`, `node tests/fx2.e2e.js`.
 
 ## O'yin sahifasi (`app.html`)
 Rang muqovadan avtomatik olinadi (`gameAccent` → `<html>` ga `--ga*` o'zgaruvchilari). Changelog formati: har qatorda `v1.0.1 - matn` (yoki `1.0.1: matn`); "-" bilan boshlangan qatorlar oldingi versiyaga qo'shiladi. Video `video` maydonidagi YouTube havolasidan, bosilganda yuklanadi.
