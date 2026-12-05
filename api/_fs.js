@@ -81,6 +81,12 @@ function create(ctx) {
         const d = fromDoc(x.document); d._id = (x.document.name || "").split("/").pop(); return d;
       });
     },
+    // oddiy tenglik filtri: col.field == value (kuzatuvchilar va h.k.)
+    async where(col, field, value, limit) {
+      const r = await api(":runQuery", { method: "POST", body: JSON.stringify({ structuredQuery: { from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: field }, op: "EQUAL", value: toValue(value) } }, limit: limit || 200 } }) });
+      if (!r.ok) throw new Error("query-" + r.status);
+      return (await r.json()).filter((x) => x.document).map((x) => { const d = fromDoc(x.document); d._id = (x.document.name || "").split("/").pop(); return d; });
+    },
     // obunachilar: tg_subscribers, subscribed == true
     async subscribers(limit) {
       const r = await api(":runQuery", { method: "POST", body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "tg_subscribers" }], where: { fieldFilter: { field: { fieldPath: "subscribed" }, op: "EQUAL", value: { booleanValue: true } } }, limit: limit || 500 } }) });
@@ -89,4 +95,4 @@ function create(ctx) {
     },
   };
 }
-module.exports = { create, fromDoc, toValue };
+module.exports = { create, fromDoc, toValue, parseCreds };

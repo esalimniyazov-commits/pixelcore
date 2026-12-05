@@ -19,7 +19,7 @@
       const v = data[k];
       if (v && v.t === "serverTimestamp") out[k] = ts(Date.now());
       else if (v && v.t === "inc") out[k] = ((cur && cur[k]) || 0) + v.n;
-      else if (v && v.t === "delete") delete out[k];
+      else if (v && v.t === "delete") { if (k.indexOf(".") > 0) { const a = k.split("."); let x = out; for (let i = 0; i < a.length - 1 && x; i++) x = x[a[i]]; if (x) delete x[a[a.length - 1]]; } else delete out[k]; }
       else if (k.indexOf(".") > 0) setDeep(out, k, v);
       else out[k] = v;
     }
@@ -78,6 +78,7 @@
       doc: (id) => docRef(col, id || nid()),
       add: async (d) => { const id = nid(); (DB[col] = DB[col] || {})[id] = apply(null, d, false); save(); return { id }; },
     }),
+    enablePersistence: async () => {},
     batch: () => { const ops = []; return { set: (r, d) => ops.push(() => r.set(d)), update: (r, d) => ops.push(() => r.update(d)), delete: (r) => ops.push(() => r.delete()), commit: async () => { for (const o of ops) await o(); } }; },
   });
   firestore.FieldValue = FieldValue;
@@ -99,6 +100,7 @@
     onAuthStateChanged: (cb) => { cbs.push(cb); setTimeout(() => cb(mkUser(me())), 0); return () => {}; },
     signInWithEmailAndPassword: async (e, p) => { const a = accounts()[e]; if (!a || a.pass !== p) throw err("auth/invalid-credential"); localStorage.setItem(AKEY, JSON.stringify(a.user)); fire(); return { user: mkUser(a.user) }; },
     createUserWithEmailAndPassword: async (e, p) => { const all = accounts(); if (all[e]) throw err("auth/email-already-in-use"); const user = { uid: "u_" + e.split("@")[0], email: e, verified: !!(window.__AUTOVERIFY && window.__AUTOVERIFY.indexOf(e) >= 0) }; all[e] = { pass: p, user }; localStorage.setItem("fk_accounts", JSON.stringify(all)); localStorage.setItem(AKEY, JSON.stringify(user)); fire(); return { user: mkUser(user) }; },
+    signInWithCustomToken: async (tk) => { const m = /^fake\.(.+)$/.exec(tk || ""); if (!m) throw err("auth/invalid-custom-token"); const user = { uid: m[1], email: null, verified: false }; localStorage.setItem(AKEY, JSON.stringify(user)); fire(); return { user: mkUser(user) }; },
     signOut: async () => { localStorage.removeItem(AKEY); fire(); },
     sendPasswordResetEmail: async (e) => { window.__resetTo = e; },
   });

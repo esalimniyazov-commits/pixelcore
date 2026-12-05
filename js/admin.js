@@ -10,7 +10,7 @@ const SCH = {
     fields: [
       { n: "title", k: "text", req: 1, l: "a.f.title" }, { n: "tagline", k: "ml", l: "a.f.tagline" }, { n: "desc", k: "mlarea", req: 1, l: "a.f.desc" },
       { n: "genre", k: "text", l: "a.f.genre", ph: "Action, Puzzle" }, { n: "version", k: "text", l: "a.f.version", ph: "v1.0.0" },
-      { n: "status", k: "select", opts: STATUS_OPTS, l: "a.f.status" }, { n: "releaseDate", k: "date", l: "a.f.release" }, { n: "video", k: "url", l: "a.f.video", ph: "https://youtu.be/..." },
+      { n: "status", k: "select", opts: STATUS_OPTS, l: "a.f.status" }, { n: "releaseDate", k: "date", l: "a.f.release" }, { n: "publishAt", k: "date", l: "a.f.publishAt" }, { n: "video", k: "url", l: "a.f.video", ph: "https://youtu.be/..." },
       { n: "features", k: "mlarea", l: "a.f.features", ph: "a.f.featuresPh" },
       { n: "links.android", k: "url", box: "Android", l: "a.f.link" }, { n: "sizes.android", k: "text", box: "Android", l: "a.f.size" }, { n: "reqs.android", k: "text", box: "Android", l: "a.f.reqMin" }, { n: "reqRec.android", k: "text", box: "Android", l: "a.f.reqRec" },
       { n: "links.windows", k: "url", box: "Windows", l: "a.f.link" }, { n: "sizes.windows", k: "text", box: "Windows", l: "a.f.size" }, { n: "reqs.windows", k: "text", box: "Windows", l: "a.f.reqMin" }, { n: "reqRec.windows", k: "text", box: "Windows", l: "a.f.reqRec" },
@@ -21,7 +21,7 @@ const SCH = {
   },
   news: {
     cols: "news", order: "created", title: function (d) { return tr(d, "title"); }, sub: function (d) { return t("cat." + (d.category || "news")) + " · " + dateStr(d.created); },
-    fields: [{ n: "title", k: "ml", req: 1, l: "a.f.title" }, { n: "category", k: "select", opts: CATS, tl: "cat.", l: "a.f.category" }, { n: "text", k: "mlarea", req: 1, l: "a.f.text" }, { n: "cover", k: "img", w: 960, h: 540, type: "image/jpeg", q: 0.72, l: "a.f.cover", wide: 1 }],
+    fields: [{ n: "title", k: "ml", req: 1, l: "a.f.title" }, { n: "category", k: "select", opts: CATS, tl: "cat.", l: "a.f.category" }, { n: "text", k: "mlarea", req: 1, l: "a.f.text" }, { n: "publishAt", k: "date", l: "a.f.publishAt" }, { n: "cover", k: "img", w: 960, h: 540, type: "image/jpeg", q: 0.72, l: "a.f.cover", wide: 1 }],
   },
   team: {
     cols: "team", title: function (d) { return d.name; }, sub: function (d) { return tr(d, "role"); },
@@ -125,12 +125,13 @@ async function submitCrud(name, e) {
   if (name === "games") data.link = "";
   data.updated = FV().serverTimestamp(); btn.disabled = true; let id = ST_.edit[name];
   try {
-    if (editing) await db.collection(SCH[name].cols).doc(id).update(data);
+    if (editing) { await V3A.snapshot(name, id, ST_.cache[name][id]); await db.collection(SCH[name].cols).doc(id).update(data); }
     else { data.created = FV().serverTimestamp(); if (name === "games") data.downloads = 0; id = (await db.collection(SCH[name].cols).add(data)).id; }
   } catch (x) { toast(t("a.notSaved") + ": " + why(x), "err"); btn.disabled = false; return; }
   if (name === "games") {
     try { await saveShots(id); } catch (x) { ST_.edit.games = id; btn.disabled = false; $("sub_games").textContent = t("common.save"); toast(t("a.shotsFail") + ": " + why(x), "err"); refresh(name); return; }
   }
+  V3A.announce(name, id, data);
   logAct((editing ? "update " : "create ") + name, data.title || data.name || tr(data, "title")); toast(t("a.saved"), "ok"); resetForm(name); btn.disabled = false; refresh(name);
 }
 function refresh(name) { loadCrud(name); if (name === "games") { loadMedia(); } loadDash(); }
@@ -148,7 +149,7 @@ async function shrink(file, w, h, type, q, crop) {
     const k = Math.max(w / img.width, h / img.height), cw = w / k, ch = h / k; c.width = w; c.height = h;
     x.drawImage(img, (img.width - cw) / 2, (img.height - ch) / 2, cw, ch, 0, 0, w, h);
   } else { const k = Math.min(1, w / Math.max(img.width, img.height)); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); }
-  return c.toDataURL(type, q);
+  return V3A.encode(c, type, q);
 }
 function renderShots() { put("gShotPrev", ST_.shots.map(function (s, i) { return '<span class="thumb"><img src="' + esc(safeUrl(s.data)) + '" alt=""><button type="button" data-rm="' + i + '" aria-label="' + esc(t("common.delete")) + '">×</button></span>'; }).join("")); }
 async function saveShots(id) {
@@ -175,7 +176,7 @@ function applyFilters(col) {
 }
 const delBtn = function (col, id) { return '<button class="btn sm danger" data-del="' + col + ":" + id + '" type="button">' + esc(t("common.delete")) + "</button>"; };
 function loadReports() {
-  simpleList("feedback", "list_feedback", function (d) { return '<div class="item"><span><b>[' + esc(DICT["fbt." + d.type] ? t("fbt." + d.type) : d.type) + "]</b> " + esc(d.email) + (d.gameId ? " · " + esc(d.gameId) : "") + "<small>" + esc(dateStr(d.created)) + "</small>" + esc(d.text) + '</span><span class="acts">' + delBtn("feedback", d.id) + "</span></div>"; });
+  simpleList("feedback", "list_feedback", function (d) { return '<div class="item"><span><b>[' + esc(DICT["fbt." + d.type] ? t("fbt." + d.type) : d.type) + "]</b> " + esc(d.email || "Telegram") + (d.gameId ? " · " + esc(d.gameId) : "") + "<small>" + esc(dateStr(d.created)) + "</small>" + esc(d.text) + (d.device ? "<small>" + esc(d.device) + "</small>" : "") + (d.shot ? ' <button class="link-btn" data-shot="' + esc(d.id) + '" type="button">' + esc(t("a.v3.shot")) + "</button>" : "") + '</span><span class="acts">' + delBtn("feedback", d.id) + "</span></div>"; });
   simpleList("contacts", "list_contacts", function (d) { return '<div class="item"><span><b>' + esc(d.name) + "</b> · " + esc(d.email) + "<small>" + esc(dateStr(d.created)) + " · " + esc(d.lang || "") + "</small>" + esc(d.message) + '</span><span class="acts">' + delBtn("contacts", d.id) + "</span></div>"; });
 }
 function loadComments() {
@@ -212,7 +213,7 @@ async function loadDash() {
 
 /* ---------- ishga tushirish ---------- */
 function mountPanel() {
-  const tabs = [["dash", "a.t.dash"], ["games", "a.t.games"], ["news", "a.t.news"], ["team", "a.t.team"], ["comments", "a.t.comments"], ["reports", "a.t.reports"], ["users", "a.t.users"], ["media", "a.t.media"], ["activity", "a.t.activity"]];
+  const tabs = [["dash", "a.t.dash"], ["games", "a.t.games"], ["news", "a.t.news"], ["team", "a.t.team"], ["comments", "a.t.comments"], ["reports", "a.t.reports"], ["users", "a.t.users"], ["media", "a.t.media"], ["activity", "a.t.activity"], ["errors", "a.t.errors"]];
   const crud = function (n) { return '<section class="panel"><h2>' + esc(t("a.new")) + "</h2>" + formHtml(n) + '</section><section class="panel" style="margin-top:16px"><h2>' + esc(t("a.list")) + '</h2><input class="field" id="sq_' + n + '" type="search" placeholder="' + esc(t("a.search")) + '" style="margin-bottom:12px"><div id="list_' + n + '"></div></section>'; };
   const filt = function (c, types) { return '<div class="afilters"><input class="field" id="q_' + c + '" type="search" placeholder="' + esc(t("a.search")) + '">' + (types ? '<select class="field" id="t_' + c + '"><option value="">' + esc(t("common.all")) + "</option>" + types.map(function (x) { return '<option value="' + x + '">' + esc(DICT["fbt." + x] ? t("fbt." + x) : x) + "</option>"; }).join("") + "</select>" : "") + '</div><div id="list_' + c + '"></div>'; };
   $("panel").innerHTML = '<div class="adm"><div class="tabs" role="tablist">' + tabs.map(function (x, i) { return '<button type="button" role="tab" data-tab="' + x[0] + '" class="' + (i ? "" : "on") + '">' + esc(t(x[1])) + "</button>"; }).join("") + "</div><div>" +
@@ -220,7 +221,7 @@ function mountPanel() {
     '<div class="apanel" id="p_games">' + crud("games") + '<section class="panel" style="margin-top:16px"><h2>' + esc(t("a.t.media")) + '</h2><div id="list_media"></div></section></div><div class="apanel" id="p_news">' + crud("news") + '</div><div class="apanel" id="p_team">' + crud("team") + "</div>" +
     '<div class="apanel" id="p_comments"><h3>' + esc(t("a.reviews")) + "</h3>" + filt("reviews") + '<h3 style="margin-top:24px">' + esc(t("a.comments")) + "</h3>" + filt("comments", ["news", "game"]) + "</div>" +
     '<div class="apanel" id="p_reports"><h3>' + esc(t("a.feedback")) + "</h3>" + filt("feedback", ["bug", "suggestion", "question"]) + '<h3 style="margin-top:24px">' + esc(t("a.contacts")) + "</h3>" + filt("contacts") + "</div>" +
-    '<div class="apanel" id="p_users"><p class="muted">' + esc(t("a.usersNote")) + "</p>" + filt("users") + '</div><div class="apanel" id="p_media"><div id="list_media2"></div></div><div class="apanel" id="p_activity">' + filt("activity") + "</div></div></div>";
+    '<div class="apanel" id="p_users"><p class="muted">' + esc(t("a.usersNote")) + "</p>" + filt("users") + '</div><div class="apanel" id="p_media"><div id="list_media2"></div></div><div class="apanel" id="p_activity">' + filt("activity") + '</div><div class="apanel" id="p_errors"><div id="list_errors"></div></div></div></div>';
   // media paneli o'yinlar bo'limidagi ro'yxatni ko'rsatadi
   $("p_media").innerHTML = '<section class="panel"><h2>' + esc(t("a.t.media")) + '</h2><p class="muted">' + esc(t("a.mediaNote")) + '</p><div id="list_media_big"></div></section>';
   qsa(".tabs button").forEach(function (b) { b.addEventListener("click", function () { qsa(".tabs button").forEach(function (x) { x.classList.toggle("on", x === b); }); qsa(".apanel").forEach(function (p) { p.classList.toggle("on", p.id === "p_" + b.dataset.tab); }); const tb = b.dataset.tab; if (tb === "media") { loadMedia().then(function () { $("list_media_big").innerHTML = $("list_media").innerHTML; }); } else if (tb === "activity") loadActivity(); else if (tb === "reports") loadReports(); else if (tb === "comments") loadComments(); else if (tb === "users") loadUsers(); else if (tb === "dash") loadDash(); }); });

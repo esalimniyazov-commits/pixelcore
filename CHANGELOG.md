@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## 3.0.0 — 2026-12-04 (katta yangilanish: tanlangan 24 ta imkoniyat)
+**Hisob va hamjamiyat**
+- **A2 Telegram orqali kirish:** Mini App'da avtomatik (`initData`, server HMAC bilan tekshiradi); saytda Telegram Login Widget ("redirect" rejimi, inline skript/`eval` kerak emas). `api/tg-auth.js` Firebase custom token beradi (`uid = tg_<id>`, 5 daqiqalik). Imzosiz/eskirgan (24 soat) ma'lumot rad etiladi.
+- **A3 O'yinni kuzatish:** o'yin sahifasida "Kuzatish"; o'yin holati yoki versiyasi o'zgarsa Telegram'ga xabar (`api/publish.js`, takrorlanmaydi). Kuzatish Telegram bilan kirgan foydalanuvchilar uchun (xabar o'sha yerga boradi).
+- **A4 Mening kutubxonam:** o'yin sahifasida O'ynayapman/Tugatdim/Keyin; profilda tablar.
+- **A6 Mavsumlar:** Navro'z (14–24 mart), Mustaqillik kuni (28 avg – 2 sen), Yangi yil; admin paneldan avtomatik / o'chirish / majburiy tanlash. `?season=navruz` bilan sinash mumkin.
+- **B1** Sharhga "Studiya javobi" (faqat admin) va "Foydali" ovozi (foydali sharhlar tepaga). **B2** `ideas.html` — G'oyalar banki (ovoz, holatlar). **B4** Kunlik seriya (🔥, yutuqlar) va yangiliklarga 🔥❤️👏 reaksiyalar.
+**Studiya biznesi va kontent**
+- **C1 Buyurtma ustasi:** `services.html` — 4 qadam, taxminiy narx (slayd/belgi bo'yicha, shoshilinch +30%), tayyor brief `contacts` orqali Telegram'ga.
+- **D1** Yangiliklarda xavfsiz Markdown (xom HTML ishlamaydi, `javascript:` havolalar rad etiladi) + adminda jonli ko'rinish. **D3** Aqlli qidiruv (xatoga chidamli, lotin ↔ yangi alifbo ↔ kirill, so'nggi qidiruvlar, ↑↓/Enter, Ctrl+K va `/`). **D4** Alifbo tanlash: Yangi / oddiy lotin / kirill (kirill — taxminiy, brend nomlari, email va havolalar himoyalangan). **D5** Katalog 2.0: filtrlar havolada, 3 tagacha o'yinni solishtirish, tez ko'rish.
+**Admin va ishonchlilik**
+- **E1 Admin 2.0:** grafiklar (14 kunlik ko'rishlar, haftalik yangi foydalanuvchilar, yuklashlar, baholar), rejalashtirilgan nashr (`publishAt`; kuniga bir marta Vercel Cron e'lon qiladi), tahrir tarixi (`edits`, tiklash), jamoani sudrab tartiblash, "Xatolar" tabi.
+- **E2** Aniq xato-hisobot: qurilma ma'lumoti + skrinshot (`feedback_shots`), saytdagi JavaScript xatolari avtomatik `errors` ga (sessiyada ko'pi bilan 3 ta). **E3** Telegram kanal: kanal postlari bosh sahifada (`channel_posts`), yangi o'yin/yangilik kanalga o'zi chiqadi. **E4** `status.html` + `api/status.js`.
+**Poydevor**
+- **F1** `api/sitemap.js` rejalashtirilgan nashrlarni yashiradi, `ideas.html` qo'shildi; **eski ildizdagi `sitemap.xml` (faqat 2 ta github.io manzil) dinamik sitemap'ni to'sib turardi — `tools/archive/` ga ko'chirildi**; JSON-LD (o'yin sahifasi va bot sahifalari). **F2** Telegram skripti faqat Mini App ichida yuklanadi, barcha skriptlar `defer`, rasmlar WebP (brauzer qo'llasa). **F3** CSP endi **majburiy** (`Content-Security-Policy`), HSTS; yangi qoidalar. **F5** A11y auditi (`tests/a11y.e2e.js`) va topilgan 9 xato tuzatildi. **F6** Oflayn: Firestore kesh, oflayn paneli, oflayn yuborilgan forma ulanganda ketadi, SW yangilandi (`pc-v3.0.0`).
+**Mini App (G4):** o'yin sahifasida Telegram'ning asosiy "Yuklab olish" tugmasi va yengil tebranish. **G1** 3D piksel-logotip (kursorga javob beradi). **G2** Fon musiqasi (8-bit ambient, sukut bo'yicha o'chiq).
+- Yangi fayllar: `js/v3.js`, `js/v3-pages.js`, `js/v3-admin.js`, `api/tg-auth.js`, `api/publish.js`, `api/status.js`, `ideas.html`, `status.html`, `tools/add-dict-v3.py`, testlar. `dict.js` +163 kalit (3 til). Firestore qoidalari yangilandi — **qayta joylash shart** (SETUP.md, "3.0").
+
 ## 2.9.0 — 2026-11-28 (jonli effektlar)
 - **Piksel-splash (14):** sessiyada bir marta, ~1.4 soniya: logotip bloklari to'rt tomondan uchib kelib yig'iladi, markaz nuqtasi "chiqadi", so'ng qoplama so'nadi. `js/boot.js` (<head>da, sahifa chizilishidan oldin) `<html class="sp">` qo'yadi va `fx-trans.css`ni yuklaydi — kontent miltillamaydi. Qoplama bosishlarga xalaqit bermaydi.
 - **Piksel-parda (1):** ichki havolani bosganda ekran diagonal bo'ylab piksel bloklari bilan yopiladi (~300 ms), yangi sahifa shu parda ostida ochilib, bloklar so'nadi. Klaviatura yorlig'i (G+harf) ham shunday o'tadi. Ishlamaydi: Ctrl/Cmd/Shift bilan bosish, `target=_blank`, `download`, `data-link`, tashqi sayt, `#havola`, `/api/`, admin; bfcache'dan qaytganda tozalanadi.

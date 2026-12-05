@@ -76,3 +76,8 @@ Sayt Telegram ichida ham ishlaydi (`js/tg.js`, `style.css` oxiridagi `html.tg` q
 
 ## Telegram Business Assistant
 Mavjud webhook ichiga `api/business.js` integratsiya qilindi. Sozlash, `allowed_updates`, Business chatbot huquqlari, allow-list va admin buyruqlari uchun [SETUP.md](SETUP.md) dagi **Telegram Business Assistant** bo'limiga qarang. Test: `node tests/business.test.js`.
+
+
+## PixelCore 3.0
+Katta yangilanish (Telegram kirish, kuzatish, kutubxona, mavsumlar, g'oyalar banki, buyurtma ustasi, Markdown, aqlli qidiruv, alifbo tanlash, Admin 2.0, holat sahifasi, oflayn, 3D logotip, fon musiqasi va h.k.). To'liq ro'yxat — [CHANGELOG.md](CHANGELOG.md); **sizdan talab qilinadigan sozlashlar — [SETUP.md](SETUP.md) oxiridagi "PixelCore 3.0"**; xavfsizlik — [SECURITY_AUDIT.md](SECURITY_AUDIT.md); testlar — [TEST_REPORT.md](TEST_REPORT.md).
+Yangi testlar: `node tests/v3.test.js`, `node tests/v3-server.test.js`, `node tests/v3.e2e.js`, `node tests/a11y.e2e.js`. `tools/add-dict-v3.py` — 3.0 tarjimalarini `js/dict.js` ga qayta yozadi (manba: `tools/dict_v3_src.py`, `tools/dict_v3_admin_src.py`).

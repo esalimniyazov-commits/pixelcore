@@ -1,5 +1,5 @@
 rules_version = '2';
-// PixelCore Studio 2.0 — Firestore Security Rules
+// PixelCore Studio 3.0 — Firestore Security Rules
 // Admin: tasdiqlangan email ro'yxatda bo'lishi shart. Ro'yxatni (ADMIN_EMAIL) o'zingiznikiga almashtiring.
 // Foydalanuvchi o'zining admin huquqini hech qanday yo'l bilan oshira olmaydi: admin faqat shu fayldagi email orqali aniqlanadi.
 service cloud.firestore {
@@ -38,6 +38,9 @@ service cloud.firestore {
         && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
         && request.resource.data.text is string && request.resource.data.text.size() <= 500;
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      // 3.0: studiya javobi — faqat admin, faqat reply/replyAt maydonlari
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reply', 'replyAt'])
+        && okText(request.resource.data.reply, 500);
     }
 
     // ---------- Izohlar (yangiliklar uchun) ----------
@@ -55,8 +58,10 @@ service cloud.firestore {
     // ---------- Xatolik / taklif / savol (mavjud "feedback" kolleksiyasi) ----------
     match /feedback/{id} {
       allow create: if mine()
-        && request.resource.data.keys().hasOnly(['uid', 'email', 'type', 'text', 'created', 'gameId'])
-        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'type', 'text', 'created', 'gameId', 'device', 'shot'])
+        && request.resource.data.get('email', '') == request.auth.token.get('email', '')
+        && (!('device' in request.resource.data) || (request.resource.data.device is string && request.resource.data.device.size() <= 400))
+        && (!('shot' in request.resource.data) || (request.resource.data.shot is string && request.resource.data.shot.size() <= 20))
         && okText(request.resource.data.type, 20)
         && okText(request.resource.data.text, 1000);
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
@@ -77,8 +82,13 @@ service cloud.firestore {
     // ---------- Foydalanuvchi profili (PixelCore ID) ----------
     match /users/{uid} {
       function validProfile(d) {
-        return d.keys().hasOnly(['email', 'favs', 'username', 'avatar', 'created'])
-          && (!('email' in d) || (d.email is string && d.email == request.auth.token.email))
+        return d.keys().hasOnly(['email', 'favs', 'username', 'avatar', 'created', 'tg', 'lib', 'streak', 'best', 'alpha'])
+          && (!('email' in d) || (d.email is string && d.email == request.auth.token.get('email', '')))
+          && (!('lib' in d) || (d.lib is map && d.lib.size() <= 200))
+          && (!('streak' in d) || (d.streak is map && d.streak.size() <= 2 && d.streak.get('n', 0) is int && d.streak.get('n', 0) >= 0 && d.streak.get('n', 0) <= 4000 && d.streak.get('d', '') is string && d.streak.get('d', '').size() <= 10))
+          && (!('best' in d) || (d.best is int && d.best >= 0 && d.best <= 4000))
+          && (!('alpha' in d) || d.alpha in ['new', 'latin', 'cyr'])
+          && (!('tg' in d) || d.tg == true)
           && (!('username' in d) || (d.username is string && d.username.size() >= 3 && d.username.size() <= 20))
           && (!('favs' in d) || (d.favs is list && d.favs.size() <= 200))
           && (!('avatar' in d) || (d.avatar is string && d.avatar.size() <= 10));
@@ -91,6 +101,13 @@ service cloud.firestore {
     }
 
     // ---------- Sayt statistikasi: tashriflar sonini faqat +1 qilish mumkin, o'qish faqat admin ----------
+    // 3.0: kunlik ko'rishlar (admin grafigi). id = YYYY-MM-DD
+    match /stats_daily/{day} {
+      allow read: if isAdmin();
+      allow create: if day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && request.resource.data.keys().hasOnly(['views']) && request.resource.data.views == 1;
+      allow update: if isAdmin() || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])
+        && request.resource.data.views == resource.data.views + 1);
+    }
     match /stats/site {
       allow read: if isAdmin();
       allow create: if request.resource.data.keys().hasOnly(['views']) && request.resource.data.views == 1;
@@ -102,6 +119,77 @@ service cloud.firestore {
     match /activity/{id} {
       allow read, delete: if isAdmin();
       allow create: if isAdmin() && request.resource.data.keys().hasOnly(['admin', 'action', 'target', 'created']);
+    }
+
+    // ---------- 3.0: O'yinni kuzatish (kuzatuvchi id = <uid>_<gameId>; xabar yuborishni server qiladi) ----------
+    match /follows/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if mine() && request.auth.token.get('tg', false) == true
+        && request.resource.data.keys().hasOnly(['uid', 'gameId', 'created'])
+        && okText(request.resource.data.gameId, 60) && id == request.auth.uid + '_' + request.resource.data.gameId;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    // ---------- 3.0: Sharh "foydali" ovozi ----------
+    match /review_votes/{id} {
+      allow read: if true;
+      allow create: if mine() && request.resource.data.keys().hasOnly(['gameId', 'rid', 'uid', 'created'])
+        && okText(request.resource.data.gameId, 60) && request.resource.data.rid is string
+        && id == request.resource.data.rid + '_' + request.auth.uid
+        && request.resource.data.rid != request.resource.data.gameId + '_' + request.auth.uid;   // o'z sharhiga ovoz yo'q
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    // ---------- 3.0: G'oyalar banki ----------
+    match /ideas/{id} {
+      function votePath() { return /databases/$(database)/documents/idea_votes/$(id + '_' + request.auth.uid); }
+      allow read: if true;
+      allow create: if mine() && request.resource.data.keys().hasOnly(['uid', 'name', 'title', 'text', 'votes', 'status', 'created'])
+        && okText(request.resource.data.name, 20) && okText(request.resource.data.title, 80) && okText(request.resource.data.text, 600)
+        && request.resource.data.votes == 0 && request.resource.data.status == 'new' && request.resource.data.created == request.time;
+      // ovoz: idea_votes hujjati bilan bir paketda +1 / -1
+      allow update: if isAdmin() || (signedIn() && !banned() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
+        && ((request.resource.data.votes == resource.data.votes + 1 && !exists(votePath()) && existsAfter(votePath()))
+         || (request.resource.data.votes == resource.data.votes - 1 && exists(votePath()) && !existsAfter(votePath()))));
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+    match /idea_votes/{id} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if mine() && request.resource.data.keys().hasOnly(['ideaId', 'uid', 'created']) && id == request.resource.data.ideaId + '_' + request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // ---------- 3.0: Yangiliklarga reaksiyalar (id = <newsId>_<uid>) ----------
+    match /news_reacts/{id} {
+      allow read: if true;
+      allow create, update: if mine() && request.resource.data.keys().hasOnly(['newsId', 'uid', 'type', 'created'])
+        && request.resource.data.type in ['fire', 'heart', 'clap'] && id == request.resource.data.newsId + '_' + request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // ---------- 3.0: Sayt sozlamalari (mavsum rejimi) va Telegram kanal postlari ----------
+    match /config/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /channel_posts/{id} { allow read: if true; allow write: if false; }   // faqat server (api/bot.js)
+    match /published/{id} { allow read, write: if false; }                      // faqat server (api/publish.js)
+
+    // ---------- 3.0: Sayt xatolari (brauzerdan avtomatik) va xato skrinshotlari ----------
+    match /errors/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['msg', 'src', 'page', 'ua', 'created'])
+        && okText(request.resource.data.msg, 300) && request.resource.data.src is string && request.resource.data.src.size() <= 200
+        && request.resource.data.page is string && request.resource.data.page.size() <= 80 && request.resource.data.ua is string && request.resource.data.ua.size() <= 200
+        && request.resource.data.created == request.time;
+      allow read, delete: if isAdmin();
+    }
+    match /feedback_shots/{id} {
+      allow create: if mine() && request.resource.data.keys().hasOnly(['uid', 'data', 'created']) && request.resource.data.data is string
+        && request.resource.data.data.size() <= 220000 && request.resource.data.data.matches('^data:image/(jpeg|webp|png);base64,.*');
+      allow read, delete: if isAdmin();
+    }
+
+    // ---------- 3.0: Admin tahrir tarixi ----------
+    match /edits/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['col', 'docId', 'snap', 'admin', 'created']) && request.resource.data.snap.size() <= 60000;
     }
 
     // ---------- Telegram bot obunachilari (faqat server: api/bot.js, service account) ----------

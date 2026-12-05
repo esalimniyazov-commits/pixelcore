@@ -21,6 +21,8 @@ if (FIREBASE_CONFIG.apiKey && typeof firebase !== "undefined") {
     }
     auth = firebase.auth();
     db = firebase.firestore();
+    // 3.0 (F6): oflayn kesh — ochilgan yangilik va o'yinlar internetsiz ham o'qiladi; oflayn yuborilgan forma ulanganda o'zi ketadi.
+    try { if (db.enablePersistence) db.enablePersistence({ synchronizeTabs: true }).catch(function () {}); } catch (e) {}
   } catch (e) { console.error("Firebase init:", e); auth = db = null; }
 }
 

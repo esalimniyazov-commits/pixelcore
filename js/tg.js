@@ -133,6 +133,14 @@ const TG = (function () {
     if (c.kind === "same" && a.target === "_blank") { e.preventDefault(); location.href = c.url; }
   }, true);
 
+  /* ---------- 3.0 (G4): yengil tebranish va Telegram'ning o'z asosiy tugmasi ---------- */
+  api.haptic = function (kind) {
+    safe(function () { const h = wa.HapticFeedback; if (!h) return; if (kind === "success" || kind === "error" || kind === "warning") h.notificationOccurred(kind); else h.impactOccurred(kind || "light"); });
+  };
+  api.main = function (text, fn) {
+    safe(function () { const b = wa.MainButton; if (api._mainFn) b.offClick(api._mainFn); api._mainFn = fn; b.setText(text); b.onClick(fn); b.show(); });
+  };
+
   /* ---------- Service Worker: Mini App ichida kerak emas (eski keshni ham tozalaymiz) ---------- */
   api.swDisabled = true;
   safe(function () {

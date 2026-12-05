@@ -49,6 +49,9 @@ async function build(type, id, lang, fetchFn) {
   const image = /^https:\/\//i.test(imageField) ? imageField : SITE + "/og.png";
   const canonical = SITE + "/" + page.page + "?id=" + encodeURIComponent(id) + "&lang=" + locale;
   const typeValue = type === "news" ? "article" : "website";
+  const ld = type === "news"
+    ? { "@context": "https://schema.org", "@type": "NewsArticle", headline: title, description: description, image: image, mainEntityOfPage: canonical, publisher: { "@type": "Organization", name: "PixelCore Studio" } }
+    : { "@context": "https://schema.org", "@type": "SoftwareApplication", name: title, description: description, image: image, url: canonical, applicationCategory: "GameApplication", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, publisher: { "@type": "Organization", name: "PixelCore Studio" } };
   return '<!doctype html><html lang="' + locale + '"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>' + esc(title) + ' — PixelCore Studio</title>' +
@@ -64,6 +67,7 @@ async function build(type, id, lang, fetchFn) {
     '<meta name="twitter:title" content="' + esc(title) + ' — PixelCore Studio">' +
     '<meta name="twitter:description" content="' + esc(description) + '">' +
     '<meta name="twitter:image" content="' + esc(image) + '">' +
+    '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, "\\u003c") + '</script>' +
     '</head><body><h1>' + esc(title) + '</h1><p>' + esc(description) +
     '</p><a href="' + esc(canonical) + '">Open on PixelCore Studio</a></body></html>';
 }

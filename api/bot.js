@@ -265,6 +265,15 @@ async function handle(update, ctx) {
   await reply(TEXT, { reply_markup: keyboard() });
   return true;
 }
+// Kanal posti -> Firestore "channel_posts" (matn/izoh 400 belgigacha). Faqat sozlangan kanal (TELEGRAM_CHANNEL_ID) qabul qilinadi.
+async function mirrorChannelPost(m, ctx) {
+  const want = String(ctx.env.TELEGRAM_CHANNEL_ID || "");
+  if (!want || !m || !m.chat || String(m.chat.id) !== want && ("@" + (m.chat.username || "")).toLowerCase() !== want.toLowerCase()) return false;
+  const text = String(m.text || m.caption || "").replace(/\s+/g, " ").trim().slice(0, 400);
+  if (!text) return false;
+  await ctx.fs.patch("channel_posts", String(m.chat.id).replace(/\D/g, "") + "_" + m.message_id, { text: text, date: new Date((m.date || Math.floor(ctx.now() / 1000)) * 1000), link: m.chat.username ? "https://t.me/" + m.chat.username + "/" + m.message_id : "" });
+  return true;
+}
 async function handler(req, res, deps) {
   const env = (deps && deps.env) || process.env, doFetch = (deps && deps.fetch) || fetch;
   const token = env.TELEGRAM_BOT_TOKEN, secret = env.TELEGRAM_WEBHOOK_SECRET;
@@ -282,7 +291,9 @@ async function handler(req, res, deps) {
       },
     };
     const update = req.body || {};
-    if (update.business_connection || update.business_message) {
+    if (update.channel_post) {
+      await mirrorChannelPost(update.channel_post, ctx);   // 3.0: kanal postlari bosh sahifada (faqat TELEGRAM_CHANNEL_ID kanali)
+    } else if (update.business_connection || update.business_message) {
       await businessMod.process(update, ctx);
     } else {
       await handle(update, ctx);
@@ -292,6 +303,7 @@ async function handler(req, res, deps) {
 }
 module.exports = function (req, res) { return handler(req, res); };
 module.exports.handler = handler;
+module.exports.mirrorChannelPost = mirrorChannelPost;
 module.exports.keyboard = keyboard;
 module.exports.PRICES = PRICES;
 module.exports.SERVICES_TEXT = SERVICES_TEXT;

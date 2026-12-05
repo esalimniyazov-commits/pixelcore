@@ -310,3 +310,19 @@ Brauzer: haqiqiy Chromium (Playwright), soxta Firebase, soxta soat (`page.clock`
 
 **Tekshirilmagan:** haqiqiy ovoz chiqishi (testda `AudioContext` soxta; chastota va vaqt jadvali tekshirilgan, eshitilishi emas), haqiqiy telefon/Safari/Firefox, bfcache (orqaga tugmasi) holati real brauzerda, SVG ichidagi animatsiyalar Safari'da.
 **Bilib qo'ying:** parda har ichki havolada ~300 ms qo'shadi (xohlasangiz CHANGELOG'dagi "O'chirish" bandi).
+
+
+---
+# 3.0 test hisoboti (2026-12-04)
+Sandbox'da internet yo'q: brauzer testlari **soxta Firebase** (`tests/fake-firebase.js`) bilan; haqiqiy Firebase, Telegram, Vercel va Firestore qoidalari bilan **sinalmagan**.
+
+| Test | Natija |
+|---|---|
+| `node tests/v3.test.js` — sof funksiyalar: seriya, mavsum, qidiruv, alifbo, Markdown/XSS, narx | ✅ 65 |
+| `node tests/v3-server.test.js` — tg-auth imzo/token/GET, publish (takrorlanmaslik, kuzatuvchilar), status, kanal ko'zgusi | ✅ 35 |
+| `node tests/v3.e2e.js` — 17 ssenariy, CSP **majburiy** holatda | ✅ 98 |
+| `node tests/a11y.e2e.js` — 13 sahifa × (uz, uz+reduced-motion, ru, en): alt, yorliq, h1, landmark, dialog nomi, takroriy id, maqsad o'lchami ≥24px, kontrast, fokus, dialog fokusi | ✅ 0 muammo (topilgan 9 ta tuzatildi) |
+| `node tests/check-i18n.js` | ⚠️ `roadmap.html` (eski) kalitlari — 3.0 dan oldin ham yiqilgan; 3.0 kalitlari to'liq |
+| Eski testlar (3.0 dan keyin) | `e2e` ✅129 (5 ta **avvaldan mavjud** xato — o'zgarishsiz: roadmap/devlog, 3 ta YouTube, profil feedback o'chirish; asl `pixelcore-v2_9.zip` da ham shunday), `gamepage.e2e` ✅80, `fx.e2e` ✅53, `fx2.e2e` ✅60, `newyear.e2e` ✅41, `tg.e2e` ✅99, birlik testlar (`bot`, `business`, `fs`, `fx`, `newyear`, `notify`, `share`, `sitemap`, `gamepage`) ✅ |
+
+**Eslatma:** `tests/tg.e2e.js` ga bitta o'zgartirish kiritildi: endi Telegram skripti faqat Mini App belgisi (`pc-tg`) bor sessiyada yuklanadi, test shu belgini qo'yadi. Tekshiruv paytida topilgan va tuzatilgan xato: qidiruvda sarlavha mos kelmasa ham +10 ball berilib, hamma natija chiqardi (eski `e2e` aniqladi); endi aniqlik testi bor.

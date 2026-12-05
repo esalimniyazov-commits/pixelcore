@@ -28,7 +28,7 @@ function gameCard(id, g) {
     '<div class="row">' + dlButtons(id, g) + '<a class="btn sm" href="app.html?id=' + id + '">' + esc(t("common.details")) + "</a></div></div></article>";
 }
 function newsCard(id, n) {
-  return '<article class="card post"><a class="cover" href="article.html?id=' + id + '" aria-label="' + esc(tr(n, "title")) + '">' + (n.cover ? '<img class="cv" loading="lazy" src="' + esc(safeUrl(n.cover)) + '" alt="">' : '<span class="ph">N</span>') + '</a><div class="body" style="padding-top:18px"><div class="tags"><span>' + esc(t("cat." + (n.category || "news"))) + "</span></div><time>" + esc(dateStr(n.created)) + '</time><h3><a href="article.html?id=' + id + '">' + esc(tr(n, "title")) + "</a></h3><p>" + esc(tr(n, "text")) + "</p></div></article>";
+  return '<article class="card post"><a class="cover" href="article.html?id=' + id + '" aria-label="' + esc(tr(n, "title")) + '">' + (n.cover ? '<img class="cv" loading="lazy" src="' + esc(safeUrl(n.cover)) + '" alt="">' : '<span class="ph">N</span>') + '</a><div class="body" style="padding-top:18px"><div class="tags"><span>' + esc(t("cat." + (n.category || "news"))) + "</span></div><time>" + esc(dateStr(n.created)) + '</time><h3><a href="article.html?id=' + id + '">' + esc(tr(n, "title")) + "</a></h3><p>" + esc(mdPlain(tr(n, "text")).slice(0, 220)) + "</p></div></article>";
 }
 function fmtN(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, LANG === "en" ? "," : " "); }
 function priceText(x) { return x.from ? t("price.from", { n: fmtN(x.from) }) + (x.per ? " / " + t(x.per) : "") : (x.price || t("srv.priceAsk")); }
@@ -275,7 +275,7 @@ PAGES.app = async function () {
     (sys ? '<section class="blk" id="g-sys"><h2>' + esc(t("game.sys")) + '</h2><div class="sysg">' + sys + "</div></section>" : "") +
     (logs.length ? '<section class="blk" id="g-log"><h2>' + esc(t("game.changelog")) + "</h2>" + changelogHtml(entries, g.version) + "</section>" : "") +
     '<section class="blk" id="revBox"></section><section class="blk" id="g-sim"><h2>' + esc(t("game.similar")) + '</h2><div class="grid" id="similar"></div></section>';
-  bindLinks(box); paintFavs();
+  bindLinks(box); paintFavs(); V3.gamePage(gid, g);
   $("share").addEventListener("click", function () {
     const u = new URL(location.href); u.searchParams.set("lang", LANG);
     if (typeof TG !== "undefined" && TG.active && TG.share(TG.directLink("game_" + gid) || u.toString(), document.title)) return;
@@ -332,6 +332,7 @@ PAGES.app = async function () {
     let rs = [];
     try { const s = await db.collection("reviews").where("gameId", "==", gid).get(); rs = s.docs.map(function (x) { return Object.assign({ id: x.id }, x.data()); }); } catch (e) {}
     rs.sort(function (a, b) { return (b.created ? b.created.seconds : 9e9) - (a.created ? a.created.seconds : 9e9); });
+    const vt = await V3.reviewVotes(gid); rs.sort(function (a, b) { return (vt.n[b.id] || 0) - (vt.n[a.id] || 0); });   // foydali sharhlar tepaga
     const avg = rs.length ? (rs.reduce(function (x, r) { return x + r.stars; }, 0) / rs.length).toFixed(1) : "";
     $("avg").textContent = avg ? "★ " + avg + " (" + rs.length + ")" : "—";
     const rate = $("gRate"); if (rate) { rate.hidden = !rs.length; rate.textContent = avg ? "★ " + avg + " · " + t("game.nReviews", { n: rs.length }) : ""; }
@@ -340,9 +341,10 @@ PAGES.app = async function () {
     const mine = USER ? rs.find(function (r) { return r.uid === USER.uid; }) : null;
     put("revBox", "<h2>" + esc(t("game.reviews")) + "</h2>" + sum + (rs.map(function (r) {
       const own = USER && (USER.uid === r.uid || ADMIN_EMAILS.indexOf(USER.email) >= 0);
-      return '<div class="cm">' + avatarSvg(r.uid, "av") + '<div class="cb"><div class="meta"><b>' + esc(r.name) + "</b> · " + stars(r.stars) + " · " + esc(dateStr(r.created)) + "</div><p>" + esc(r.text) + "</p>" + (own ? '<button class="link-btn" data-rid="' + r.id + '" type="button">' + esc(t("common.delete")) + "</button>" : "") + "</div></div>";
-    }).join("") || empty("game.noreviews")) + (USER ? '<form id="rf" class="stack"><select class="field" id="rs" aria-label="' + esc(t("game.rating")) + '">' + [5, 4, 3, 2, 1].map(function (n) { return '<option value="' + n + '">' + stars(n) + "</option>"; }).join("") + '</select><textarea class="field" id="rt" maxlength="500" required placeholder="' + esc(t("game.yourReview")) + '"></textarea><button class="btn primary sm">' + esc(t(mine ? "game.updateReview" : "game.sendReview")) + "</button></form>" : '<p class="muted">' + esc(t("game.loginReview")) + "</p>"));
+      return '<div class="cm">' + avatarSvg(r.uid, "av") + '<div class="cb"><div class="meta"><b>' + esc(r.name) + "</b> · " + stars(r.stars) + " · " + esc(dateStr(r.created)) + "</div><p>" + esc(r.text) + "</p>" + V3.reviewExtra(r, vt) + (own ? '<button class="link-btn" data-rid="' + r.id + '" type="button">' + esc(t("common.delete")) + "</button>" : "") + "</div></div>";
+    }).join("") || empty("game.noreviews")) + (USER ? '<form id="rf" class="stack"><select class="field" id="rs" aria-label="' + esc(t("game.rating")) + '">' + [5, 4, 3, 2, 1].map(function (n) { return '<option value="' + n + '">' + stars(n) + "</option>"; }).join("") + '</select><textarea class="field" id="rt" maxlength="500" required placeholder="' + esc(t("game.yourReview")) + '" aria-label="' + esc(t("game.yourReview")) + '"></textarea><button class="btn primary sm">' + esc(t(mine ? "game.updateReview" : "game.sendReview")) + "</button></form>" : '<p class="muted">' + esc(t("game.loginReview")) + "</p>"));
     if (mine && $("rt")) { $("rt").value = mine.text; $("rs").value = mine.stars; }
+    V3.ldRating(avg, rs.length); V3.bindReviews($("revBox"), gid, reviews);
   }
   $("revBox").addEventListener("click", async function (e) {
     const b = e.target.closest("[data-rid]"); if (!b || !confirm(t("common.confirmDel"))) return;
@@ -367,7 +369,7 @@ function commentsBlock(boxId, targetType, targetId) {
     box.innerHTML = "<h2>" + esc(t("cm.title")) + " (" + cs.length + ")</h2>" + (cs.map(function (c) {
       const own = USER && (USER.uid === c.uid || ADMIN_EMAILS.indexOf(USER.email) >= 0);
       return '<div class="cm">' + avatarSvg(c.uid, "av") + '<div class="cb"><div class="meta"><b>' + esc(c.name) + "</b> · " + esc(dateStr(c.created)) + "</div><p>" + esc(c.text) + "</p>" + (own ? '<button class="link-btn" data-cid="' + c.id + '" type="button">' + esc(t("common.delete")) + "</button>" : "") + "</div></div>";
-    }).join("") || empty("cm.none")) + (USER ? '<form id="cmForm" class="stack"><textarea class="field" id="cmText" maxlength="500" required placeholder="' + esc(t("cm.ph")) + '"></textarea><button class="btn primary sm">' + esc(t("cm.send")) + "</button></form>" : '<p class="muted">' + esc(t("cm.login")) + "</p>");
+    }).join("") || empty("cm.none")) + (USER ? '<form id="cmForm" class="stack"><textarea class="field" id="cmText" maxlength="500" required placeholder="' + esc(t("cm.ph")) + '" aria-label="' + esc(t("cm.ph")) + '"></textarea><button class="btn primary sm">' + esc(t("cm.send")) + "</button></form>" : '<p class="muted">' + esc(t("cm.login")) + "</p>");
   }
   box.addEventListener("click", async function (e) {
     const b = e.target.closest("[data-cid]"); if (!b || !confirm(t("common.confirmDel"))) return;
@@ -405,16 +407,16 @@ PAGES.article = async function () {
   let d; try { d = await db.collection("news").doc(id).get(); } catch (e) { box.innerHTML = empty("common.loadfail"); return; }
   if (!d.exists) { box.innerHTML = empty("news.notfound"); return; }
   const n = d.data(), title = tr(n, "title");
-  setMeta(title + " — PixelCore Studio", tr(n, "text").slice(0, 160)); setCanonical("/article.html?id=" + id);
+  setMeta(title + " — PixelCore Studio", mdPlain(tr(n, "text")).slice(0, 160)); setCanonical("/article.html?id=" + id);
   box.innerHTML = '<div class="tags"><span>' + esc(t("cat." + (n.category || "news"))) + "</span></div><h1>" + esc(title) + '</h1><p class="meta">' + esc(dateStr(n.created)) + "</p>" +
-    (n.cover ? '<div class="cover"><img class="cv" src="' + esc(safeUrl(n.cover)) + '" alt=""></div>' : "") + '<div class="txt">' + esc(tr(n, "text")) + '</div><div class="row" style="margin:24px 0"><button class="btn sm" id="share" type="button">' + esc(t("common.share")) + '</button><a class="btn sm" href="news.html">← ' + esc(t("nav.news")) + '</a></div><section class="blk" id="cmBox"></section>';
+    (n.cover ? '<div class="cover"><img class="cv" src="' + esc(safeUrl(n.cover)) + '" alt=""></div>' : "") + '<div class="txt md">' + mdToHtml(tr(n, "text")) + '</div><div id="rxBox" class="rx"></div><div class="row" style="margin:24px 0"><button class="btn sm" id="share" type="button">' + esc(t("common.share")) + '</button><a class="btn sm" href="news.html">← ' + esc(t("nav.news")) + '</a></div><section class="blk" id="cmBox"></section>';
   $("share").addEventListener("click", function () {
     const u = new URL(location.href); u.searchParams.set("lang", LANG);
     if (typeof TG !== "undefined" && TG.active && TG.share(TG.directLink("news_" + id) || u.toString(), title)) return;
     if (navigator.share) navigator.share({ title: title, url: u.toString() }).catch(function () {});
     else if (navigator.clipboard) { navigator.clipboard.writeText(u.toString()); toast(t("common.copied"), "ok"); }
   });
-  commentsBlock("cmBox", "news", id);
+  commentsBlock("cmBox", "news", id); V3.reactions("rxBox", id);
 };
 
 /* ---------- Studio haqida ---------- */
@@ -458,17 +460,22 @@ PAGES.contact = async function () {
   $("fbForm").addEventListener("submit", async function (e) {
     e.preventDefault(); const m = $("fbMsg"); m.className = "err"; m.textContent = "";
     if (!db) { m.textContent = t("auth.nofb"); return; } if (!requireLogin()) return;
-    const data = { uid: USER.uid, email: USER.email, type: $("fbType").value, text: $("fbText").value.trim(), created: firebase.firestore.FieldValue.serverTimestamp() };
+    const data = { uid: USER.uid, email: USER.email || "", type: $("fbType").value, text: $("fbText").value.trim(), created: firebase.firestore.FieldValue.serverTimestamp() };
     if ($("fbGame").value) data.gameId = $("fbGame").value;
-    try { const ref = await db.collection("feedback").add(data); notifyAdmin("feedback", ref.id); e.target.reset(); m.className = "err ok"; m.textContent = t("fb.sent"); } catch (x) { m.textContent = t("common.error") + ": " + (x.code || x.message); }
+    const x = V3P.fbExtra ? V3P.fbExtra() : { device: "", shot: "" };
+    if (x.device) data.device = x.device; if (x.shot) data.shot = "1";
+    const ref = db.collection("feedback").doc(), bt = db.batch(); bt.set(ref, data);
+    if (x.shot) bt.set(db.collection("feedback_shots").doc(ref.id), { uid: USER.uid, data: x.shot, created: firebase.firestore.FieldValue.serverTimestamp() });
+    const p = bt.commit(); p.then(function () { notifyAdmin("feedback", ref.id); }, function () {});
+    const r = await V3P.settle(p);
+    if (r === 1 || r === 2) { e.target.reset(); if (V3P.fbReset) V3P.fbReset(); m.className = "err ok"; m.textContent = t(r === 2 ? "fb.queued" : "fb.sent"); } else m.textContent = t("common.error");
   });
   $("ctForm").addEventListener("submit", async function (e) {
     e.preventDefault(); const m = $("ctMsg"); m.className = "err"; m.textContent = "";
     if ($("ctWeb").value) return; // spam tuzog'i (honeypot)
     if (!db) { m.textContent = t("auth.nofb"); return; }
-    const data = { name: $("ctName").value.trim(), email: $("ctMail").value.trim(), message: $("ctText").value.trim(), lang: LANG, created: firebase.firestore.FieldValue.serverTimestamp() };
-    if (USER) data.uid = USER.uid;
-    try { const ref = await db.collection("contacts").add(data); notifyAdmin("contact", ref.id); e.target.reset(); m.className = "err ok"; m.textContent = t("ct.sent"); } catch (x) { m.textContent = t("common.error") + ": " + (x.code || x.message); }
+    const ok = await V3P.submitContact({ name: $("ctName").value.trim(), email: $("ctMail").value.trim(), message: $("ctText").value.trim(), lang: LANG });
+    if (ok) { e.target.reset(); m.className = "err ok"; m.textContent = t(navigator.onLine === false ? "fb.queued" : "ct.sent"); } else m.textContent = t("common.error");
   });
   $("ytCard").hidden = !LINKS.youtube;
   bindLinks(document);
@@ -480,6 +487,7 @@ const ACH = [
   ["fav1", function (s) { return s.favs >= 1; }], ["fav5", function (s) { return s.favs >= 5; }],
   ["rev1", function (s) { return s.reviews >= 1; }], ["rev5", function (s) { return s.reviews >= 5; }],
   ["cm1", function (s) { return s.comments >= 1; }], ["rep1", function (s) { return s.reports >= 1; }],
+  ["streak7", function (s) { return s.best >= 7; }], ["streak30", function (s) { return s.best >= 30; }], ["lib5", function (s) { return s.lib >= 5; }], ["idea1", function (s) { return s.ideas >= 1; }],
 ];
 function levelOf(xp) { const L = 1 + Math.floor(Math.sqrt(xp / 8)); return { L: L, cur: 8 * (L - 1) * (L - 1), next: 8 * L * L }; }
 PAGES.profile = function () {
@@ -488,23 +496,23 @@ PAGES.profile = function () {
     if (!u) { box.innerHTML = '<div class="panel" style="grid-column:1/-1"><p>' + esc(t("prof.need")) + '</p><button class="btn primary" id="pl" type="button">' + esc(t("auth.login")) + "</button></div>"; $("pl").onclick = openAuth; return; }
     const q = function (col) { return db.collection(col).where("uid", "==", u.uid).get().then(function (s) { return s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); }); };
     let r;
-    try { r = await Promise.all([q("reviews"), q("comments"), q("feedback"), getGames()]); }
+    try { r = await Promise.all([q("reviews"), q("comments"), q("feedback"), getGames(), q("ideas")]); }
     catch (x) { box.innerHTML = '<p class="err">' + esc(t("common.error") + ": " + (x.code || x.message)) + "</p>"; return; }
     const revs = r[0], cms = r[1], reps = r[2], games = r[3];
-    const stats = { favs: favs.length, reviews: revs.length, comments: cms.length, reports: reps.length, verified: u.emailVerified };
+    const stats = { favs: favs.length, reviews: revs.length, comments: cms.length, reports: reps.length, verified: u.emailVerified || V3.isTgUser(), best: (PROFILE && PROFILE.best) || 0, lib: Object.keys((PROFILE && PROFILE.lib) || {}).length, ideas: r[4].length };
     const xp = 10 + (u.emailVerified ? 20 : 0) + favs.length * 2 + revs.length * 10 + cms.length * 5 + reps.length * 15, lv = levelOf(xp);
     const pct = Math.min(100, Math.round((xp - lv.cur) / (lv.next - lv.cur) * 100));
     const hist = [].concat(revs.map(function (x) { const g = games.find(function (o) { return o.id === x.gameId; }); return { t: x.created, s: t("act.review") + ": " + (g ? g.g.title : x.gameId) + " · " + x.stars + "★" }; }),
       cms.map(function (x) { return { t: x.created, s: t("act.comment") + ": " + x.text.slice(0, 80) }; }), reps.map(function (x) { return { t: x.created, s: t("act.report") + " (" + (DICT["fbt." + x.type] ? t("fbt." + x.type) : x.type) + "): " + x.text.slice(0, 80) }; }))
       .sort(function (a, b) { return ms(b.t) - ms(a.t); }).slice(0, 15);
-    box.innerHTML = '<aside class="panel"><div id="pav"></div><h2 id="pn"></h2><p class="muted" style="margin:0 0 4px">' + esc(u.email) + '</p><p style="margin:0 0 12px">' + (u.emailVerified ? '<span class="ok">✓ ' + esc(t("prof.verified")) + "</span>" : '<span class="muted">' + esc(t("prof.unverified")) + ' </span><button class="link-btn" id="resend" type="button">' + esc(t("prof.resend")) + "</button>") + "</p>" +
+    box.innerHTML = '<aside class="panel"><div id="pav"></div><h1 id="pn" class="pn-h"></h1><p class="muted" style="margin:0 0 4px">' + esc(u.email || 'Telegram') + '</p><p style="margin:0 0 12px">' + (u.emailVerified ? '<span class="ok">✓ ' + esc(t("prof.verified")) + "</span>" : '<span class="muted">' + esc(t("prof.unverified")) + ' </span><button class="link-btn" id="resend" type="button">' + esc(t("prof.resend")) + "</button>") + "</p>" +
       "<b>" + esc(t("prof.level")) + " " + lv.L + '</b> <span class="muted">· ' + xp + " / " + lv.next + ' XP</span><div class="lvl"><i style="width:' + pct + '%"></i></div><p class="muted" style="font-size:14px">' + esc(t("prof.since")) + ": " + esc(dateStr(PROFILE && PROFILE.created) || "—") + '</p><div class="row"><button class="btn sm" id="plogout" type="button">' + esc(t("auth.logout")) + '</button><button class="btn sm danger" id="pdel" type="button">' + esc(t("prof.delete")) + "</button></div></aside>" +
       '<div><section class="panel"><h2>' + esc(t("prof.edit")) + '</h2><form id="pf" class="stack"><label class="lab" for="pu">' + esc(t("auth.username")) + '</label><input class="field" id="pu" maxlength="20" required><span class="lab">' + esc(t("prof.avatar")) + '</span><div class="avs" id="avs"></div><p class="err" id="pm"></p><button class="btn primary sm">' + esc(t("common.save")) + "</button></form></section>" +
       '<section class="panel" style="margin-top:18px"><h2>' + esc(t("prof.ach")) + '</h2><div class="ach">' + ACH.map(function (a) { const got = a[1](stats); return '<div class="' + (got ? "got" : "") + '"><b>' + (got ? "★ " : "☆ ") + esc(t("ach." + a[0])) + "</b><span>" + esc(t("ach." + a[0] + ".d")) + "</span></div>"; }).join("") + "</div></section>" +
       '<section class="panel" style="margin-top:18px"><h2>' + esc(t("prof.favs")) + '</h2><div class="grid" id="pfavs"></div></section>' +
       '<section class="panel" style="margin-top:18px"><h2>' + esc(t("prof.history")) + '</h2><ul class="hist">' + (hist.map(function (h) { return "<li><time>" + esc(dateStr(h.t)) + "</time>" + esc(h.s) + "</li>"; }).join("") || "<li class='muted'>" + esc(t("prof.nohist")) + "</li>") + "</ul></section></div>";
     const fg = games.filter(function (o) { return favs.indexOf(o.id) >= 0; });
-    put("pfavs", fg.length ? fg.map(function (o) { return gameCard(o.id, o.g); }).join("") : empty("prof.nofavs")); bindLinks(box); paintFavs();
+    put("pfavs", fg.length ? fg.map(function (o) { return gameCard(o.id, o.g); }).join("") : empty("prof.nofavs")); bindLinks(box); paintFavs(); V3P.profile(box, games);
     let av = myAvatar(); $("pu").value = myName();
     const drawAv = function () {
       $("pav").innerHTML = avatarSvg(av, "big-av"); $("pn").textContent = $("pu").value || myName();

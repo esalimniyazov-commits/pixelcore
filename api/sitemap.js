@@ -4,7 +4,7 @@
 const SITE = "https://pixelcore-delta.vercel.app";
 const PROJECT = "pixelcore-96f17";
 const API_KEY = "AIzaSyClr3ZX4QOL_7dQkqg27oQJdrlnVcskobc";
-const STATIC = ["", "games.html", "news.html", "services.html", "about.html", "contact.html", "privacy.html"];
+const STATIC = ["", "games.html", "news.html", "services.html", "about.html", "contact.html", "ideas.html", "privacy.html"];
 
 async function list(col, fetchFn) {
   const out = []; let token = "";
@@ -15,7 +15,7 @@ async function list(col, fetchFn) {
     const j = await r.json();
     (j.documents || []).forEach(function (d) {
       const f = d.fields || {}, ts = (f.updated && f.updated.timestampValue) || (f.created && f.created.timestampValue) || "";
-      out.push({ id: d.name.split("/").pop(), lastmod: ts.slice(0, 10) });
+      out.push({ id: d.name.split("/").pop(), lastmod: ts.slice(0, 10), pub: (f.publishAt && f.publishAt.stringValue) || "" });
     });
     token = j.nextPageToken; if (!token) break;
   }
@@ -27,9 +27,10 @@ function xml(urls) {
     urls.map(function (u) { return "  <url><loc>" + u.loc + "</loc>" + (u.lastmod ? "<lastmod>" + u.lastmod + "</lastmod>" : "") + alt(u.loc) + "</url>"; }).join("\n") + "\n</urlset>\n";
 }
 async function build(fetchFn) {
+  const today = new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 10), shown = function (x) { return !x.pub || x.pub <= today; };   // rejalashtirilgan (kelajak) nashrlar xaritaga kirmaydi
   const urls = STATIC.map(function (p) { return { loc: SITE + "/" + p }; });
-  try { (await list("games", fetchFn)).forEach(function (g) { urls.push({ loc: SITE + "/app.html?id=" + encodeURIComponent(g.id), lastmod: g.lastmod }); }); } catch (e) {}
-  try { (await list("news", fetchFn)).forEach(function (n) { urls.push({ loc: SITE + "/article.html?id=" + encodeURIComponent(n.id), lastmod: n.lastmod }); }); } catch (e) {}
+  try { (await list("games", fetchFn)).filter(shown).forEach(function (g) { urls.push({ loc: SITE + "/app.html?id=" + encodeURIComponent(g.id), lastmod: g.lastmod }); }); } catch (e) {}
+  try { (await list("news", fetchFn)).filter(shown).forEach(function (n) { urls.push({ loc: SITE + "/article.html?id=" + encodeURIComponent(n.id), lastmod: n.lastmod }); }); } catch (e) {}
   return xml(urls);
 }
 module.exports = async function (req, res) {

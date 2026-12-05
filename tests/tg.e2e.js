@@ -45,7 +45,8 @@ async function newCtx(browser, cfg, opts = {}) {
   await ctx.route(/fonts\.(googleapis|gstatic)\.com|youtube-nocookie/, r => r.fulfill({ status: 200, contentType: "text/css", body: "" }));
   if (cfg === "blocked") await ctx.route(/telegram\.org\/js\/telegram-web-app\.js/, r => r.abort());
   else await ctx.route(/telegram\.org\/js\/telegram-web-app\.js/, r => r.fulfill({ contentType: "text/javascript", body: TG_STUB }));
-  await ctx.addInitScript((a) => { window.__SEED = a.seed; window.__TGCFG = a.cfg; window.__AUTOVERIFY = []; }, { seed: SEED, cfg: cfg === "blocked" ? null : cfg });
+  // 3.0: Telegram skripti faqat Mini App belgisi (pc-tg) bor sessiyada yuklanadi (boot.js); bu test shu holatni taqlid qiladi
+  await ctx.addInitScript((a) => { window.__SEED = a.seed; window.__TGCFG = a.cfg; window.__AUTOVERIFY = []; try { sessionStorage.setItem("pc-tg", "1"); } catch (e) {} }, { seed: SEED, cfg: cfg === "blocked" ? null : cfg });
   return ctx;
 }
 async function open(ctx, url, errs) {
@@ -223,7 +224,7 @@ const calls = (pg, name) => pg.evaluate(n => (window.__tgCalls || []).filter(c =
   await sc.addInitScript(s => { window.__SEED = s; }, SEED);
   pg = await sc.newPage(); await pg.goto(B + "games.html"); await pg.waitForTimeout(1500);
   ok(await pg.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length) === 1, "oddiy brauzerda Service Worker ro'yxatdan o'tadi (avvalgidek)");
-  await pg.evaluate(() => sessionStorage.setItem("__tgcfg", "{}")); await pg.reload(); await pg.waitForTimeout(1200);
+  await pg.evaluate(() => { sessionStorage.setItem("__tgcfg", "{}"); sessionStorage.setItem("pc-tg", "1"); }); await pg.reload(); await pg.waitForTimeout(1200);
   ok(await pg.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length) === 0, "Mini App rejimida Service Worker ro'yxatdan o'tkazilmaydi va eskisi o'chiriladi");
   await sc.close();
 

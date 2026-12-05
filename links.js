@@ -58,6 +58,11 @@ const PORTFOLIO = [
 const PROMO = { enabled: true, delaySec: 12, hideDays: 3 };
 // Yangi yil mavzusi (newyear.css + js/newyear.js). from/to — "OY-KUN"; shu oraliqda avtomatik yoqiladi va keyingi yillarda ham o'zi takrorlanadi.
 // O'chirish: enabled: false. Sinab ko'rish: istalgan sahifaga ?ny=1 qo'shing (o'chirish: ?ny=0). Foydalanuvchi pastki qismdan o'zi o'chira oladi.
+// 3.0: mavsumlar (oy-kun, MM-DD). Yangi yil yuqoridagi NEWYEAR orqali. Admin paneldan "Mavsum" bo'limida avtomatik / o'chirish / majburiy tanlash mumkin.
+const SEASONS = [
+  { id: "navruz", from: "03-14", to: "03-24" },
+  { id: "independence", from: "08-28", to: "09-02" },
+];
 const NEWYEAR = { enabled: true, from: "11-26", to: "01-15" };
 
 // ===== TELEGRAM MINI APP =====
