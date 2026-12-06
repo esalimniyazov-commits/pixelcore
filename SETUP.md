@@ -200,3 +200,13 @@ Vercel serverless arxitekturasi sababli xotiradagi queue ishlatilmaydi; mijoz, s
 6. Vercel funksiyalar soni: 8 ta (Hobby chegarasi 12).
 7. **Kuzatish xabarlari:** Telegram botlar foydalanuvchiga faqat u botni ishga tushirgan yoki yozishga ruxsat bergan bo'lsa yoza oladi. Login Widget `request-access=write` so'raydi; Mini App `requestWriteAccess` chaqiradi. Bloklagan foydalanuvchilarga xabar bormaydi (jimgina o'tkazib yuboriladi). Bir chaqiriqda ~200 tagacha kuzatuvchi (Vercel vaqt chegarasi).
 8. **Alifbo:** kirill varianti avtomatik o'giruvchi — adabiy tekshiruvdan o'tmagan; chet so'zlar va maxsus nomlar qo'lda tuzatilishi mumkin.
+
+
+# 3.1 — Telegram yangilanishi: ishga tushirish (qadamma-qadam)
+1. **Firestore qoidalarini qayta joylang** (`firestore.rules`): `tg_users` va `referrals` qo'shildi.
+2. **Vercel'ga yuklang** (yangi fayllar: `api/_botlang.js`, `api/tg-prefs.js`, `bot.html`, `bot-qr.svg`). Yangi env kerak emas.
+3. **BotFather'da inline rejimni yoqing:** `/setinline` → botni tanlang → placeholder matn (masalan: `O'yin nomi`). Busiz `@bot ...` ishlamaydi.
+4. **Botga admin akkauntingizdan `/setup` yozing:** buyruqlar menyusi (uz/ru/en) va chatdagi "Ilovani ochish" tugmasi o'rnatiladi. Matnlar o'zgarganda qayta yuboring.
+5. Tekshiring: `/health` (webhook), `/lang`, `/games`, `/settings`, `/invite`; boshqa chatda `@pixelcorestudio_bot` yozib o'yin kartasini ko'ring.
+6. Mini App'da (haqiqiy Telegram, telefon): profil → "Telegram va bot" (xabarlarni yoqish, taklif havolasi), o'yin sahifasida ikkinchi tugma va "Hikoyaga".
+**Cheklovlar (halol):** bot yangi o'yin/yangilik xabarini faqat botni ochgan yoki yozish ruxsatini bergan foydalanuvchiga yubora oladi; bloklagan obunachilar avtomatik o'chiriladi. Hikoyaga ulashish va bosh ekranga qo'shish faqat yangi Telegram versiyalarida (7.8+ / 8.0+) ishlaydi — eskisida tugma ko'rinmaydi. Taklif sanog'i faqat yangi foydalanuvchi Mini App'ga birinchi marta kirganda yoziladi.

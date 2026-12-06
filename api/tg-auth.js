@@ -18,7 +18,7 @@ function verifyInitData(initData, botToken, nowSec) {
   const o = {}; p.forEach((v, k) => { o[k] = v; });
   if (!same(hmac(hmac("WebAppData", botToken), dcs(o)).toString("hex"), hash)) return null;
   const ad = Number(o.auth_date); if (!ad || nowSec - ad > MAX_AGE || ad - nowSec > 300) return null;
-  try { const u = JSON.parse(o.user || ""); return u && Number.isInteger(u.id) && u.id > 0 ? u : null; } catch (e) { return null; }
+  try { const u = JSON.parse(o.user || ""); if (u && Number.isInteger(u.id) && u.id > 0) { u.start_param = typeof o.start_param === "string" ? o.start_param.slice(0, 128) : ""; return u; } return null; } catch (e) { return null; }
 }
 // Login Widget: https://core.telegram.org/widgets/login#checking-authorization
 function verifyWidget(w, botToken, nowSec) {
@@ -42,6 +42,18 @@ function niceName(u) {
   let n = String(u.username || u.first_name || "").replace(/[^\w.\- ]/g, "").trim().slice(0, 20);
   if (n.length < 3) n = "tg" + String(u.id).slice(-6);
   return n;
+}
+// 3.1: do'st taklifi. Faqat YANGI foydalanuvchi uchun, faqat imzolangan start_param ("ref_<id>") dan; o'zini taklif qilib bo'lmaydi;
+// taklif qiluvchi mavjud bo'lishi shart; bitta kishi 24 soatda ko'pi bilan 20 ta hisoblanadi. Xato bo'lsa kirishga xalaqit bermaydi.
+async function refer(fs, uid, sp, now) {
+  const m = /^ref_(\d{1,15})$/.exec(String(sp || "")); if (!m) return false;
+  const by = "tg_" + m[1]; if (by === uid) return false;
+  try {
+    if (!(await fs.get("users", by))) return false;
+    const recent = (await fs.where("referrals", "by", by, 100)).filter((r) => now - Date.parse(r.created || 0) < 86400000);
+    if (recent.length >= 20) return false;
+    return await fs.createOnce("referrals", uid, { by: by, created: new Date(now) });
+  } catch (e) { return false; }
 }
 async function handler(req, res, deps) {
   const env = (deps && deps.env) || process.env, now = ((deps && deps.now) || Date.now)();
@@ -67,7 +79,10 @@ async function handler(req, res, deps) {
   try {
     let doc = await fs.get("users", uid);
     if (doc && doc.banned) return get ? go("tgerr=banned") : res.status(403).json({ ok: false, error: "banned" });
-    if (!doc) { doc = { username: niceName(u), avatar: String(u.id % 12), tg: true }; await fs.createOnce("users", uid, Object.assign({ created: new Date(now) }, doc)); }
+    if (!doc) {
+      doc = { username: niceName(u), avatar: String(u.id % 12), tg: true };
+      if (await fs.createOnce("users", uid, Object.assign({ created: new Date(now) }, doc)) && u.start_param) await refer(fs, uid, u.start_param, now);
+    }
     const token = customToken(creds, uid, { tg: true }, sec, 300);
     return get ? go("tgtoken=" + token) : res.status(200).json({ ok: true, token: token, name: doc.username || niceName(u) });
   } catch (e) { console.error("tg-auth", e && e.message); return get ? go("tgerr=server") : res.status(500).json({ ok: false }); }
@@ -78,3 +93,4 @@ module.exports.verifyInitData = verifyInitData;
 module.exports.verifyWidget = verifyWidget;
 module.exports.customToken = customToken;
 module.exports.safeBack = safeBack;
+module.exports.refer = refer;

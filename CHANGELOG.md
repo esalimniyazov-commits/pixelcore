@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## 3.1.0 — 2026-12-06 (Telegram bot va Mini App yangilanishi: tanlangan 14 ta imkoniyat)
+**Bot (`api/bot.js`)**
+- **Xato tuzatildi:** adminga buyurtma xabari va boshqa matnlarda satr uzilishi `\n` belgisi bo'lib chiqib qolgan edi (9 joy).
+- **3 til (uz/ru/en):** `api/_botlang.js`. Til Telegram sozlamasidan olinadi, `/lang` bilan almashtiriladi (`tg_users/<id>.lang`). Admin xabarlari doim o'zbekcha.
+- **Buyruqlar menyusi va Menu tugmasi:** admin botga `/setup` yozadi — `setMyCommands` (uz/ru/en) va chatdagi "Ilovani ochish" tugmasi o'rnatiladi.
+- **Inline rejim:** istalgan chatda `@pixelcorestudio_bot <o'yin nomi>` — o'yin kartasi va "Mini App'da ochish" tugmasi.
+- **`/games`** — bot ichida o'yinlar katalogi (Mini App'da ochish + 📤 ulashish). Rejalashtirilgan (kelajakdagi) o'yinlar ko'rinmaydi.
+- **`/settings`** — obuna va mavzular: yangi o'yinlar, yangiliklar, e'lonlar. `api/publish.js` yangi o'yin/yangilikni mavzuni o'chirmagan obunachilarga yuboradi; `/broadcast` "e'lonlar" mavzusini o'chirganlarga bormaydi.
+- **`/invite`** — shaxsiy taklif havolasi. **`/health`** (admin) — webhook holati va oxirgi xato.
+**Mini App va sayt**
+- Telegram tugmalari: Sozlamalar (⋮) tugmasi, formada yozilgan matn bo'lsa yopishdan oldin tasdiq, ikkinchi tugma (ulashish), tanlovda tebranish.
+- Profilda "Telegram va bot" bo'limi: bot xabarlarini yoqish (botga yozish ruxsati bilan), do'st taklif qilish (hisob va nishonlar), bosh ekranga qo'shish.
+- Hikoyaga ulashish (o'yin muqovasi https bo'lsa). Sozlamalar (til, alifbo, ovoz) va kutubxona nusxasi Telegram bulutida (`CloudStorage`) — yangi qurilmada tiklanadi.
+- Sharhga studiya javobi va g'oya holati o'zgarsa muallifga Telegram xabari (`api/notify.js`, takrorlanmaydi).
+- `bot.html` (imkoniyatlar, `bot-qr.svg` QR) va bosh sahifada "Telegram'da ham biz bilan" bloki; footer'da havola.
+**Server**
+- Yangi `api/tg-prefs.js` (imzo tekshiriladi); `api/tg-auth.js` yangi foydalanuvchining `start_param=ref_<id>` ini taklif sifatida yozadi (o'zini taklif qilib bo'lmaydi, kuniga 20 tagacha); cron har kuni bot sog'ligini tekshirib, muammo bo'lsa adminga yozadi.
+- `firestore.rules`: `tg_users`, `referrals` faqat server uchun. Service Worker `pc-v3.1.0`.
+
 ## 3.0.0 — 2026-12-04 (katta yangilanish: tanlangan 24 ta imkoniyat)
 **Hisob va hamjamiyat**
 - **A2 Telegram orqali kirish:** Mini App'da avtomatik (`initData`, server HMAC bilan tekshiradi); saytda Telegram Login Widget ("redirect" rejimi, inline skript/`eval` kerak emas). `api/tg-auth.js` Firebase custom token beradi (`uid = tg_<id>`, 5 daqiqalik). Imzosiz/eskirgan (24 soat) ma'lumot rad etiladi.

@@ -178,6 +178,25 @@ const V3 = (function () {
     api.tgSignIn({ initData: Telegram.WebApp.initData }).catch(function () {});
   }
 
+  /* ---------- 3.1: muallifga xabar (sharhga javob), Telegram bulutiga kutubxona nusxasi ---------- */
+  // Matnni server Firestore'dan o'zi o'qiydi; brauzer faqat hujjat ID yuboradi. Xato bo'lsa foydalanuvchiga ta'sir qilmaydi.
+  api.notifyAuthor = function (kind, id) { try { fetch("/api/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: kind, id: id }), keepalive: true }).catch(function () {}); } catch (e) {} };
+  const LIBL = { p: "playing", d: "done", l: "later" };
+  function cloudLibPush() {
+    if (!tgReady() || !api.isTgUser() || !PROFILE || !TG.cloudSet) return;
+    const o = PROFILE.lib || {}, c = Object.keys(o).filter(function (k) { return LIB.indexOf(o[k]) >= 0; }).map(function (k) { return k + ":" + o[k][0]; }).join("|");
+    TG.cloudSet("pc-lib", c);
+  }
+  async function cloudLib(u) {
+    if (!u || !db || !PROFILE || !tgReady() || !api.isTgUser() || !TG.cloudGet) return;
+    const lib = PROFILE.lib || {};
+    if (Object.keys(lib).length) { cloudLibPush(); return; }
+    const raw = await TG.cloudGet("pc-lib"); if (!raw) return;
+    const o = {}; raw.split("|").slice(0, 200).forEach(function (x) { const m = /^([A-Za-z0-9_-]{1,60}):([pdl])$/.exec(x); if (m) o[m[1]] = LIBL[m[2]]; });
+    if (!Object.keys(o).length) return;
+    try { await db.collection("users").doc(u.uid).update({ lib: o }); PROFILE.lib = o; toast(t("v31.libBack"), "ok"); } catch (e) { console.warn("cloud-lib", e.code || e); }
+  }
+
   /* ---------- B4 Kunlik seriya ---------- */
   async function streak(u) {
     if (!u || !db || !PROFILE) return;
@@ -222,7 +241,7 @@ const V3 = (function () {
       const v = sel.value;
       try {
         await db.collection("users").doc(USER.uid).update(v ? { ["lib." + gid]: v } : { ["lib." + gid]: firebase.firestore.FieldValue.delete() });
-        PROFILE.lib = Object.assign({}, PROFILE.lib || {}); if (v) PROFILE.lib[gid] = v; else delete PROFILE.lib[gid];
+        PROFILE.lib = Object.assign({}, PROFILE.lib || {}); if (v) PROFILE.lib[gid] = v; else delete PROFILE.lib[gid]; cloudLibPush();
         toast(t("v3.libSaved"), "ok");
       } catch (e) { toast(t("common.error") + ": " + (e.code || e.message), "err"); }
     });
@@ -233,6 +252,15 @@ const V3 = (function () {
     api._ld = ld; api.writeLd();
     // G4: Telegram Mini App — asosiy tugma
     if (tgReady() && statusInfo(g.status).k === "rel" && TG.main) { const p = gamePlats(g)[0]; if (p) TG.main(t("v3.download") + " " + p[1], function () { const a = qs("#gCta .dl"); if (a) a.click(); }); }
+    // 3.1: Telegram ikkinchi tugmasi — ulashish; hikoyaga ulashish (muqova https bo'lsa)
+    if (tgReady() && statusInfo(g.status).k === "rel" && TG.secondary) { const link = (TG.directLink && TG.directLink("game_" + gid)) || SITE + "/app.html?id=" + encodeURIComponent(gid); TG.secondary(t("common.share"), function () { TG.share(link, g.title); }); }
+    if (tgReady() && TG.story && g.cover && /^https:\/\//.test(g.cover) && Telegram.WebApp.isVersionAtLeast && Telegram.WebApp.isVersionAtLeast("7.8")) {
+      dls.insertAdjacentHTML("beforeend", '<button class="btn" id="storyBtn" type="button">📸 ' + esc(t("v31.story")) + "</button>");
+      qs("#storyBtn").addEventListener("click", function () {
+        const link = (TG.directLink && TG.directLink("game_" + gid)) || SITE + "/app.html?id=" + encodeURIComponent(gid);
+        if (!TG.story(g.cover, t("v31.storyText", { title: g.title }), link, g.title)) toast(t("common.error"), "err");
+      });
+    }
   };
   api.writeLd = function () {
     let el = $("ldGame"); if (!el) { el = document.createElement("script"); el.type = "application/ld+json"; el.id = "ldGame"; document.head.appendChild(el); }
@@ -272,7 +300,7 @@ const V3 = (function () {
         const f = wrap.querySelector(".reply-form"); f.querySelector("textarea").value = cur; f.querySelector("textarea").focus();
         f.addEventListener("submit", async function (ev) {
           ev.preventDefault(); const v = f.querySelector("textarea").value.trim(); if (!v) return;
-          try { await db.collection("reviews").doc(rid).update({ reply: v, replyAt: firebase.firestore.FieldValue.serverTimestamp() }); toast(t("a.saved"), "ok"); reload(); } catch (x) { toast(t("common.error") + ": " + (x.code || x.message), "err"); }
+          try { await db.collection("reviews").doc(rid).update({ reply: v, replyAt: firebase.firestore.FieldValue.serverTimestamp() }); api.notifyAuthor("reply", rid); toast(t("a.saved"), "ok"); reload(); } catch (x) { toast(t("common.error") + ": " + (x.code || x.message), "err"); }
         });
       }
       if (e.target.closest("[data-rcancel]")) { const f = e.target.closest(".reply-form"); if (f) f.remove(); }
@@ -436,7 +464,7 @@ const V3 = (function () {
   }
 
   api.init = function () {
-    seasons(); tgHash(); tgLogin(); onUser(tgAuto); onUser(streak); alpha(); errorLog(); offline(); logo3d(); music(); haptics();
+    seasons(); tgHash(); tgLogin(); onUser(tgAuto); onUser(streak); onUser(cloudLib); alpha(); errorLog(); offline(); logo3d(); music(); haptics();
   };
   return api;
 })();

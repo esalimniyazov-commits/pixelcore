@@ -1,5 +1,5 @@
 rules_version = '2';
-// PixelCore Studio 3.0 — Firestore Security Rules
+// PixelCore Studio 3.1 — Firestore Security Rules
 // Admin: tasdiqlangan email ro'yxatda bo'lishi shart. Ro'yxatni (ADMIN_EMAIL) o'zingiznikiga almashtiring.
 // Foydalanuvchi o'zining admin huquqini hech qanday yo'l bilan oshira olmaydi: admin faqat shu fayldagi email orqali aniqlanadi.
 service cloud.firestore {
@@ -197,6 +197,10 @@ service cloud.firestore {
     match /tg_subscribers/{id} {
       allow read, write: if false;
     }
+
+    // ---------- 3.1: bot tili/sozlamalari va do'st takliflari — faqat server (api/bot.js, api/tg-prefs.js, api/tg-auth.js) ----------
+    match /tg_users/{id} { allow read, write: if false; }
+    match /referrals/{id} { allow read, write: if false; }
 
     // ---------- Eski "scores" kolleksiyasi (mavjud ma'lumotlar saqlanadi) ----------
     match /scores/{uid} {

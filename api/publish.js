@@ -30,16 +30,26 @@ async function run(ctx, kind, id, force) {
   let channel = false, sent = 0;
   const text = kind === "game" ? gameText(d, id, !mark) : newsText(d, id);
   if (env.TELEGRAM_CHANNEL_ID) channel = await call(env.TELEGRAM_CHANNEL_ID, text);
-  if (kind === "game" && mark) {                                          // kuzatuvchilar faqat mavjud o'yin yangilanganda
-    const fl = await fs.where("follows", "gameId", id, 400), t0 = now;
-    const ids = Array.from(new Set(fl.map((x) => x.uid).filter((u) => /^tg_\d+$/.test(u || "")).map((u) => Number(u.slice(3)))));
+  const blast = async (ids) => {
+    let n = 0;
     for (let i = 0; i < ids.length; i += 20) {
       if (Date.now() - t0 > 7000 && !(deps && deps.now)) break;            // Vercel vaqt chegarasi
       const rs = await Promise.all(ids.slice(i, i + 20).map((c) => call(c, text).catch(() => false)));
-      sent += rs.filter(Boolean).length; if (i + 20 < ids.length) await nap(1000);
+      n += rs.filter(Boolean).length; if (i + 20 < ids.length) await nap(1000);
     }
+    return n;
+  };
+  const t0 = now; let subs = 0;
+  if (kind === "game" && mark) {                                          // kuzatuvchilar faqat mavjud o'yin yangilanganda
+    const fl = await fs.where("follows", "gameId", id, 400);
+    sent = await blast(Array.from(new Set(fl.map((x) => x.uid).filter((u) => /^tg_\d+$/.test(u || "")).map((u) => Number(u.slice(3))))));
   }
-  return { code: 200, body: { ok: true, channel: channel, sent: sent } };
+  // 3.1: yangi o'yin / yangi yangilik -> botga obuna bo'lganlarga (ular /settings da mavzuni o'chirib qo'yishi mumkin)
+  if (!mark && typeof fs.subscribers === "function") {
+    const topic = kind === "game" ? "tGames" : "tNews";
+    try { subs = await blast(Array.from(new Set((await fs.subscribers(500)).filter((u) => u[topic] !== false).map((u) => Number(u.chatId)).filter((n) => n > 0)))); } catch (e) { console.error("publish-subs", e && e.message); }
+  }
+  return { code: 200, body: { ok: true, channel: channel, sent: sent, subs: subs } };
 }
 async function handler(req, res, deps) {
   const env = (deps && deps.env) || process.env, doFetch = (deps && deps.fetch) || fetch, now = ((deps && deps.now) || Date.now)();
@@ -58,7 +68,19 @@ async function handler(req, res, deps) {
         const docs = await fs.list(kind === "game" ? "games" : "news", 300);
         for (const d of docs) if (d.publishAt === today) out.push([kind, d._id || d.id, (await run({ env, fs, now, call: mkCall, nap, deps }, kind, d._id || d.id, true)).body]);
       }
-      return res.status(200).json({ ok: true, day: today, done: out.length });
+      // 3.1: bot sog'ligi — webhook ulanmagan yoki oxirgi 25 soatda xato bo'lsa adminga xabar (kuniga bir marta, cron bilan)
+      let health = "skip";
+      if (env.TELEGRAM_ADMIN_ID) {
+        try {
+          const r = await doFetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/getWebhookInfo"), j = r.ok ? await r.json() : null, w = (j && j.result) || null;
+          health = "ok";
+          if (w && (!w.url || (w.last_error_date && now / 1000 - w.last_error_date < 90000))) {
+            health = "alert";
+            await mkCall(env.TELEGRAM_ADMIN_ID, "⚠️ <b>Bot sog'ligi</b>\n" + (!w.url ? "Webhook ulanmagan." : "Oxirgi 25 soatda Telegram xato qaytargan: " + esc(cut(w.last_error_message, 160))) + "\nTekshirish: /health");
+          }
+        } catch (e) { health = "fail"; }
+      }
+      return res.status(200).json({ ok: true, day: today, done: out.length, health: health });
     } catch (e) { console.error("publish-cron", e && e.message); return res.status(502).json({ ok: false }); }
   }
   if (req.method !== "POST") return res.status(405).json({ ok: false });

@@ -49,7 +49,7 @@ const V3P = (function () {
     });
     box.addEventListener("change", async function (e) {
       const s = e.target.closest("[data-st]"); if (!s) return;
-      try { await db.collection("ideas").doc(s.dataset.st).update({ status: s.value }); const i = ideas.find(function (x) { return x.id === s.dataset.st; }); if (i) i.status = s.value; draw(); } catch (x) { toast(t("common.error") + ": " + (x.code || x.message), "err"); }
+      try { await db.collection("ideas").doc(s.dataset.st).update({ status: s.value, statusAt: firebase.firestore.FieldValue.serverTimestamp() }); V3.notifyAuthor("idea", s.dataset.st); const i = ideas.find(function (x) { return x.id === s.dataset.st; }); if (i) i.status = s.value; draw(); } catch (x) { toast(t("common.error") + ": " + (x.code || x.message), "err"); }
     });
   };
 
@@ -211,7 +211,43 @@ const V3P = (function () {
       $("libGrid").innerHTML = a.length ? a.map(function (o) { return gameCard(o.id, o.g); }).join("") : empty2("v3.libEmpty"); bindLinks($("libGrid")); paintFavs();
     };
     paint(""); $("libTabs").addEventListener("click", function (e) { const b = e.target.closest("button"); if (!b) return; qsa("#libTabs button").forEach(function (x) { x.classList.toggle("on", x === b); }); paint(b.dataset.l); });
+    api.tgPanel(root);
     return n;
+  };
+
+  /* ---------- 3.1: Mini App bo'limi (profil): bot xabarlari, do'st taklifi, bosh ekran ---------- */
+  const tgPost = function (body) {
+    return fetch("/api/tg-prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ initData: Telegram.WebApp.initData }, body)) })
+      .then(function (r) { return r.json().catch(function () { return {}; }); });
+  };
+  api.tgPanel = function (root) {
+    if (!root || $("tgSec") || typeof TG === "undefined" || !TG.active || !window.Telegram || !Telegram.WebApp || !Telegram.WebApp.initData) return;
+    const sec = document.createElement("section"); sec.className = "panel"; sec.id = "tgSec"; sec.style.marginTop = "18px";
+    const mine = V3.isTgUser() && USER ? USER.uid.slice(3) : "";
+    const link = mine && TG.directLink ? TG.directLink("ref_" + mine) : "";
+    sec.innerHTML = "<h2>" + esc(t("v31.h")) + '</h2><div class="stack">' +
+      '<div><b>' + esc(t("v31.notif")) + '</b><p class="muted" id="tgNState">' + esc(t("common.loading")) + '</p><p class="muted">' + esc(t("v31.notifHint")) + '</p><button class="btn" type="button" id="tgNBtn" hidden></button></div>' +
+      (link ? '<div><b>' + esc(t("v31.invite")) + '</b><p class="muted">' + esc(t("v31.inviteP")) + '</p><input class="field" id="tgRef" readonly value="' + esc(link) + '" aria-label="' + esc(t("v31.invite")) + '"><p id="tgRefs" class="muted"></p><div class="dls"><button class="btn" type="button" id="tgRefSend">' + esc(t("v31.send")) + '</button><button class="btn" type="button" id="tgRefCopy">' + esc(t("v31.copy")) + "</button></div></div>" : "") +
+      '<div id="tgHome" hidden><b>' + esc(t("v31.home")) + '</b><p class="muted">' + esc(t("v31.homeP")) + '</p><button class="btn" type="button" id="tgHomeBtn">' + esc(t("v31.home")) + "</button></div></div>";
+    const first = $("libSec"); (first ? first : root).insertAdjacentElement(first ? "beforebegin" : "beforeend", sec);
+    let state = null;
+    const paint = function () {
+      $("tgNState").textContent = state ? t(state.subscribed ? "v31.nOn" : "v31.nOff") : t("common.loadfail");
+      const b = $("tgNBtn"); b.hidden = !state; if (state) b.textContent = t(state.subscribed ? "v31.turnOff" : "v31.turnOn");
+      if ($("tgRefs") && state) $("tgRefs").textContent = t("v31.refs", { n: state.refs || 0 }) + (state.refs >= 10 ? " · 🏅 " + t("v31.b10") : state.refs >= 5 ? " · 🥈 " + t("v31.b5") : state.refs >= 1 ? " · 🥉 " + t("v31.b1") : "");
+    };
+    tgPost({ action: "get" }).then(function (j) { state = j && j.ok ? j : null; paint(); }).catch(function () { paint(); });
+    $("tgNBtn").addEventListener("click", async function () {
+      if (!state) return; const on = !state.subscribed;
+      if (on) { const ok = await TG.requestWrite(); if (!ok) { toast(t("v31.denied"), "err"); return; } }
+      try { const j = await tgPost({ action: "sub", on: on }); if (!j.ok) throw new Error("x"); state.subscribed = on; paint(); toast(t(on ? "v31.nOn" : "v31.nOff"), "ok"); } catch (e) { toast(t("common.error"), "err"); }
+    });
+    if ($("tgRefSend")) {
+      $("tgRefSend").addEventListener("click", function () { TG.share(link, t("v31.shareText")); });
+      $("tgRefCopy").addEventListener("click", function () { const i = $("tgRef"); i.select(); try { navigator.clipboard.writeText(link).then(function () { toast(t("common.copied"), "ok"); }); } catch (e) { try { document.execCommand("copy"); toast(t("common.copied"), "ok"); } catch (x) {} } });
+    }
+    TG.homeStatus().then(function (st) { if (st === "missed" || st === "unknown") { $("tgHome").hidden = false; $("tgHomeBtn").addEventListener("click", function () { TG.addToHome(); }); } });
+    if (location.hash === "#tg") { try { sec.scrollIntoView(); } catch (e) {} }
   };
 
   /* ---------- E2 Aloqa sahifasi: qurilma ma'lumoti, skrinshot ---------- */

@@ -39,7 +39,7 @@ const TG = (function () {
   api.startParam = SP_OK.test(sp) ? sp : "";
 
   /* start_param -> sayt ichidagi sahifa. Noma'lum yoki noto'g'ri qiymat -> null (hech narsa qilinmaydi). */
-  const PAGES_OK = { games: "games.html", news: "news.html", services: "services.html", about: "about.html", contact: "contact.html" };
+  const PAGES_OK = { games: "games.html", news: "news.html", services: "services.html", about: "about.html", contact: "contact.html", ideas: "ideas.html", status: "status.html", bot: "bot.html", profile: "profile.html" };
   api.routeFor = function (param) {
     if (typeof param !== "string" || !SP_OK.test(param)) return null;
     const m = /^(game|news)_([A-Za-z0-9_-]{1,64})$/.exec(param);
@@ -140,6 +140,60 @@ const TG = (function () {
   api.main = function (text, fn) {
     safe(function () { const b = wa.MainButton; if (api._mainFn) b.offClick(api._mainFn); api._mainFn = fn; b.setText(text); b.onClick(fn); b.show(); });
   };
+
+  /* ---------- 3.1: Telegram'ning o'z imkoniyatlari (hammasi versiyani tekshiradi; eski Telegram'da jim o'tadi) ---------- */
+  // Sozlamalar tugmasi (⋮ menyusida): profildagi Telegram bo'limiga olib boradi
+  if (atLeast("7.0")) safe(function () { wa.SettingsButton.show(); wa.SettingsButton.onClick(function () { location.href = "profile.html#tg"; }); });
+  // Yopishdan oldin tasdiq: formada yozilgan, yuborilmagan matn bo'lsa (qidiruv va kirish oynasi hisobga olinmaydi)
+  let dirty = false;
+  function setDirty(v) { if (v === dirty || !atLeast("6.2")) return; dirty = v; safe(function () { v ? wa.enableClosingConfirmation() : wa.disableClosingConfirmation(); }); }
+  document.addEventListener("input", function (e) {
+    const el = e.target; if (!el || !el.closest || !el.closest("form") || el.closest("dialog") || el.type === "search" || el.type === "password" || el.type === "checkbox" || el.type === "radio") return;
+    setDirty(String(el.value || "").trim().length > 2);
+  }, true);
+  document.addEventListener("submit", function () { setDirty(false); }, true);
+  document.addEventListener("reset", function () { setDirty(false); }, true);
+  addEventListener("pagehide", function () { setDirty(false); });
+  document.addEventListener("change", function (e) { const el = e.target; if (el && el.matches && el.matches("input[type=checkbox],input[type=radio],select")) safe(function () { wa.HapticFeedback.selectionChanged(); }); }, true);
+  // Ikkinchi tugma (asosiy tugma yonida)
+  api.secondary = function (text, fn) {
+    if (!atLeast("7.10")) return false;
+    return safe(function () { const b = wa.SecondaryButton; if (api._secFn) b.offClick(api._secFn); api._secFn = fn; b.setText(text); b.onClick(fn); b.show(); return true; }) === true;
+  };
+  // Hikoyaga ulashish (7.8+): media — ommaviy https rasm; link — hikoyadagi tugma
+  api.story = function (mediaUrl, text, link, name) {
+    if (!atLeast("7.8") || !/^https:\/\//.test(String(mediaUrl || ""))) return false;
+    const p = { text: String(text || "").slice(0, 200) }; if (link) p.widget_link = { url: link, name: String(name || "PixelCore").slice(0, 48) };
+    return safe(function () { wa.shareToStory(mediaUrl, p); return true; }) === true;
+  };
+  // Botga yozish ruxsati (6.9+): foydalanuvchi "Ruxsat" bossa true
+  api.requestWrite = function () { return new Promise(function (ok) { if (!atLeast("6.9")) return ok(false); try { wa.requestWriteAccess(function (allowed) { ok(!!allowed); }); } catch (e) { ok(false); } }); };
+  // Bosh ekranga qo'shish (8.0+)
+  api.homeStatus = function () { return new Promise(function (ok) { if (!atLeast("8.0")) return ok("unsupported"); try { wa.checkHomeScreenStatus(function (st) { ok(String(st || "unknown")); }); } catch (e) { ok("unsupported"); } }); };
+  api.addToHome = function () { return safe(function () { wa.addToHomeScreen(); return true; }) === true; };
+  // Telegram buluti (CloudStorage, 6.9+): qurilmalar orasida sozlamalar. Qiymat <= 4096 belgi.
+  api.cloudGet = function (key) { return new Promise(function (ok) { if (!atLeast("6.9")) return ok(""); try { wa.CloudStorage.getItem(key, function (err, v) { ok(err || typeof v !== "string" ? "" : v); }); } catch (e) { ok(""); } }); };
+  api.cloudSet = function (key, val) { return new Promise(function (ok) { if (!atLeast("6.9") || String(val).length > 4000) return ok(false); try { wa.CloudStorage.setItem(key, String(val), function (err, saved) { ok(!err && !!saved); }); } catch (e) { ok(false); } }); };
+  // Sozlamalar (til, alifbo, ovoz/musiqa, Yangi yil bezagi): yangi qurilmada mahalliy qiymat yo'q bo'lsa buluttan tiklanadi, aks holda buluta yoziladi.
+  const SET_KEYS = ["lang", "pc-alpha", "pc-music", "pc-sfx", "pc-ny"];
+  (function cloudSettings() {
+    if (!atLeast("6.9")) return;
+    const ls = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    const local = function () { const o = {}; SET_KEYS.forEach(function (k) { const v = ls(k); if (v) o[k] = String(v).slice(0, 12); }); return o; };
+    api.cloudGet("pc-set").then(function (raw) {
+      let c = {}; try { c = JSON.parse(raw || "{}") || {}; } catch (e) {}
+      const mine = local();
+      if (!Object.keys(mine).length && Object.keys(c).length) {
+        let changed = false;
+        SET_KEYS.forEach(function (k) { if (typeof c[k] === "string" && /^[\w-]{1,12}$/.test(c[k])) { try { localStorage.setItem(k, c[k]); changed = true; } catch (e) {} } });
+        let once = false; try { once = !!sessionStorage.getItem("pc-cloud-once"); sessionStorage.setItem("pc-cloud-once", "1"); } catch (e) {}
+        if (changed && !once) location.reload();    // til/alifbo tiklandi — sahifa bir marta qayta yuklanadi
+      }
+    });
+    const push = function () { const o = local(); if (Object.keys(o).length) api.cloudSet("pc-set", JSON.stringify(o)); };
+    document.addEventListener("visibilitychange", function () { if (document.hidden) push(); });
+    addEventListener("pagehide", push);
+  })();
 
   /* ---------- Service Worker: Mini App ichida kerak emas (eski keshni ham tozalaymiz) ---------- */
   api.swDisabled = true;

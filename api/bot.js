@@ -1,53 +1,69 @@
-/* PixelCore Studio — Telegram bot webhook (Vercel funksiyasi).
+/* PixelCore Studio — Telegram bot webhook (Vercel funksiyasi). 3.1: 3 til, inline rejim, sozlamalar, o'yinlar katalogi, /invite.
    /start va boshqa xabarlarga: salom matni + "Ilovani ochish" + xizmatlar tugmalari bilan javob beradi.
    SIRLAR faqat Vercel Environment Variables'da: TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET. Kodda va repoda sir YO'Q. */
 const crypto = require("crypto");
 const fsMod = require("./_fs.js");
 const businessMod = require("./business.js");
+const L = require("./_botlang.js");
 const SITE = "https://pixelcore-delta.vercel.app";
+const BOT = "pixelcorestudio_bot", APP = "site";   // links.js dagi TG_APP bilan bir xil bo'lishi kerak (testda tekshiriladi)
 const ADMIN = "https://t.me/esalimniyazov";
 const CHANNEL = "https://t.me/PixelCoreStudio";
 // Narxlar links.js dagi SERVICES bilan BIR XIL bo'lishi kerak (tests/bot.test.js buni tekshiradi). Matnlar js/dict.js (uz) dan.
-const PRICES = [
-  ["🌐", "Veb-sayt yaratiş", "Biznesingiz, xizmatingiz yoki şaxsiy loyihangiz uçun oddiy, çiroyli va tez işlaydigan sayt.", 700000, ""],
-  ["🤖", "Telegram bot yaratiş", "Mijozlar bilan işlaşni osonlaştiradigan bot: savollarga javob beriş, buyurtma qabul qiliş.", 500000, ""],
-  ["📊", "Taqdimot (prezentatsiya)", "Biznes, öqiş yoki tadbir uçun çiroyli va tuşunarli slaydlar.", 30000, "1 slayd"],
-  ["✍️", "Maqola va matn yoziş", "Sayt, ijtimoiy tarmoq va bloglar uçun maqolalar, postlar va tavsiflar.", 30000, "1000 belgi"],
-  ["📝", "Test va savollar tuziş", "Dars, kurs yoki tanlov uçun test savollari: javob variantlari va töğri javoblar bilan.", 2000, "1 savol"],
-  ["📄", "Hujjat işlari", "Rezyume, ariza, hisobot va boşqa hujjatlarni tayyorlaş va rasmiylaştiriş.", 30000, "1 hujjat"],
-];
+const EMOJI = ["🌐", "🤖", "📊", "✍️", "📝", "📄"], AMOUNTS = [700000, 500000, 30000, 30000, 2000, 30000];
+const PRICES = EMOJI.map(function (e, i) { const u = L.SERVICES[i][0]; return [e, u[0], u[1], AMOUNTS[i], u[2]]; });
 const money = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " "); };
-const SERVICES_TEXT = "💼 <b>Xizmatlarimiz va narxlar</b>\n\n" + PRICES.map(function (p) {
-  return p[0] + " <b>" + p[1] + "</b> — " + money(p[3]) + " söm'dan" + (p[4] ? " (" + p[4] + ")" : "") + "\n<i>" + p[2] + "</i>";
-}).join("\n\n") + "\n\n📩 Buyurtma berişdan oldin narx va muddatni kelişib olamiz. Murojaat uçun pastdagi tugmalardan birini tanlang 👇";
-const TEXT = "👋 PixelCore Studio'ga xuş kelibsiz!\n\nBu yerda öyinlarimiz va yangiliklarni körişingiz, şuningdek xizmatlarimizga buyurtma berişingiz mumkin:\n🌐 sayt • 🤖 Telegram bot • 📊 taqdimot • ✍️ maqola • 📝 test • 📄 hujjat\n\nPastdagi tugmalardan birini tanlang 👇";
+const li = L.li;
+const svcName = function (lang, i) { return L.SERVICES[i][li(lang)][0]; };
+function svcText(lang) {
+  return L.tr(lang, "svcHead") + "\n\n" + PRICES.map(function (p, i) {
+    const s = L.SERVICES[i][li(lang)];
+    return p[0] + " <b>" + s[0] + "</b> — " + L.tr(lang, "from", { n: money(p[3]) }) + (s[2] ? " (" + s[2] + ")" : "") + "\n<i>" + s[1] + "</i>";
+  }).join("\n\n") + "\n\n" + L.tr(lang, "svcFoot");
+}
+const SERVICES_TEXT = svcText("uz"), TEXT = L.tr("uz", "start");
 
 const esc = function (x) { return String(x == null ? "" : x).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); };
+const cut = function (x, n) { x = String(x == null ? "" : x).replace(/\s+/g, " ").trim(); return x.length > n ? x.slice(0, n - 1) + "…" : x; };
 const ORDER_PREFIX = "📝 Buyurtma: ";
-const FOOTER = "\n\n— /stop: obunani bekor qiliş";
-const HELP = "ℹ️ Buyruqlar:\n/start — bosh menyu\n/help — yordam\n/services — xizmatlar\n/portfolio — portfolio\n/contact — aloqa\n/order — buyurtma berish\n/about — PixelCore Studio haqida\n/stop — yangiliklar obunasini bekor qiliş\n/id — Telegram ID'ingiz";
+const FOOTER = "\n\n— /stop: obunani bekor qiliş • отписаться • unsubscribe";
+const directLink = function (param) { return /^[A-Za-z0-9_-]{1,64}$/.test(param) ? "https://t.me/" + BOT + "/" + APP + "?startapp=" + param : SITE + "/"; };
 
-function keyboard() {
+function keyboard(lang) {
+  const T = function (k) { return L.tr(lang, k); };
   return { inline_keyboard: [
-    [{ text: "🎮 Ilovani oçiş", web_app: { url: SITE + "/" } }],
-    [{ text: "🛠 Barcha xizmatlar va narxlar", callback_data: "srv" }],
-    [{ text: "🔔 Yangiliklarga obuna", callback_data: "sub" }],
-    [{ text: "💬 Adminga yozing", url: ADMIN }],
+    [{ text: T("bOpen"), web_app: { url: SITE + "/" } }],
+    [{ text: T("bSrv"), callback_data: "srv" }],
+    [{ text: T("bGames"), callback_data: "gm" }],
+    [{ text: T("bSub"), callback_data: "sub" }, { text: "⚙️", callback_data: "st:o" }],
+    [{ text: T("bAdmin"), url: ADMIN }],
   ] };
 }
-function servicesKeyboard() {
+function servicesKeyboard(lang) {
+  const T = function (k) { return L.tr(lang, k); };
   return { inline_keyboard: [
-    [{ text: "🛒 Buyurtma beriş", callback_data: "ord" }],
-    [{ text: "💬 Adminga yozing", url: ADMIN }],
-    [{ text: "📝 Buyurtma formasi (sayt)", web_app: { url: SITE + "/contact.html" } }, { text: "📣 Telegram kanal", url: CHANNEL }],
-    [{ text: "⬅️ Orqaga", callback_data: "menu" }],
+    [{ text: T("bOrder"), callback_data: "ord" }],
+    [{ text: T("bAdmin"), url: ADMIN }],
+    [{ text: T("bForm"), web_app: { url: SITE + "/contact.html" } }, { text: T("bChan"), url: CHANNEL }],
+    [{ text: T("bBack"), callback_data: "menu" }],
   ] };
 }
-function orderKeyboard() {
+function orderKeyboard(lang) {
   const rows = [];
-  for (let i = 0; i < PRICES.length; i += 2) rows.push(PRICES.slice(i, i + 2).map(function (p, j) { return { text: p[0] + " " + p[1].split(" ")[0], callback_data: "o:" + (i + j) }; }));
-  rows.push([{ text: "⬅️ Orqaga", callback_data: "srv" }]);
+  for (let i = 0; i < PRICES.length; i += 2) rows.push(PRICES.slice(i, i + 2).map(function (p, j) { return { text: p[0] + " " + svcName(lang, i + j).split(" ")[0], callback_data: "o:" + (i + j) }; }));
+  rows.push([{ text: L.tr(lang, "bBack"), callback_data: "srv" }]);
   return { inline_keyboard: rows };
+}
+function langKeyboard() { return { inline_keyboard: [L.LANGS.map(function (c) { return { text: L.LANG_NAMES[c], callback_data: "lg:" + c }; })] }; }
+const TOPICS = { m: "subscribed", g: "tGames", n: "tNews", a: "tAds" };
+function settingsView(lang, d) {
+  d = d || {};
+  const rows = [["m", "tMaster"], ["g", "tG"], ["n", "tN"], ["a", "tA"]].map(function (r) {
+    const f = TOPICS[r[0]], on = f === "subscribed" ? d.subscribed === true : d[f] !== false;
+    return [{ text: (on ? "✅ " : "⬜ ") + L.tr(lang, r[1]), callback_data: "st:" + r[0] }];
+  });
+  rows.push([{ text: L.tr(lang, "bBack"), callback_data: "menu" }]);
+  return { text: L.tr(lang, "setHead"), kb: { inline_keyboard: rows } };
 }
 function safeEqual(a, b) {
   const x = Buffer.from(String(a || "")), y = Buffer.from(String(b || ""));
@@ -55,9 +71,50 @@ function safeEqual(a, b) {
 }
 const isAdmin = function (env, id) { return !!env.TELEGRAM_ADMIN_ID && String(id) === String(env.TELEGRAM_ADMIN_ID); };
 const nameOf = function (u) { return [u.first_name, u.last_name].filter(Boolean).join(" ") || "—"; };
+const hasGet = function (ctx) { return ctx.fs.configured && typeof ctx.fs.get === "function"; };
+
+// Til: foydalanuvchi /lang bilan tanlagani (tg_users) ustun, aks holda Telegram tili (uz/ru/en), aks holda o'zbekcha.
+async function userLang(ctx, from, chat) {
+  if (hasGet(ctx)) { try { const d = await ctx.fs.get("tg_users", String(chat)); if (d && L.LANGS.indexOf(d.lang) >= 0) return d.lang; } catch (e) {} }
+  return L.pickLang(from && from.language_code);
+}
+// Ochiq o'yinlar (rejalashtirilgan — publishAt kelajakda — ko'rinmaydi). Faqat server o'qiydi.
+async function listGames(ctx, limit) {
+  if (!ctx.fs.configured || typeof ctx.fs.list !== "function") return [];
+  const today = new Date(ctx.now() + 5 * 3600000).toISOString().slice(0, 10);
+  const docs = await ctx.fs.list("games", 100);
+  return docs.filter(function (d) { return d.title && (!d.publishAt || d.publishAt <= today); })
+    .map(function (d) { return { id: String(d._id || d.id || ""), title: String(d.title), tagline: d.tagline || d.desc || "", status: d.status || "", img: /^https:\/\//.test(d.cover || "") ? d.cover : (/^https:\/\//.test(d.icon || "") ? d.icon : "") }; })
+    .filter(function (g) { return g.id; }).slice(0, limit || 50);
+}
+function gamesView(lang, games) {
+  if (!games.length) return { text: L.tr(lang, "gamesNone"), kb: { inline_keyboard: [[{ text: L.tr(lang, "bBack"), callback_data: "menu" }]] } };
+  const rows = games.slice(0, 8).map(function (g) {
+    return [{ text: "🎮 " + cut(g.title, 28), web_app: { url: SITE + "/app.html?id=" + encodeURIComponent(g.id) } }, { text: "📤", switch_inline_query: cut(g.title, 60) }];
+  });
+  rows.push([{ text: L.tr(lang, "bBack"), callback_data: "menu" }]);
+  return { text: L.tr(lang, "gamesHead"), kb: { inline_keyboard: rows } };
+}
+// Inline rejim: istalgan chatda @bot <o'yin nomi>
+async function handleInline(iq, ctx) {
+  const lang = L.pickLang(iq.from && iq.from.language_code), q = String(iq.query || "").toLowerCase().trim().slice(0, 64);
+  let games = []; try { games = await listGames(ctx, 100); } catch (e) {}
+  const results = games.filter(function (g) { return !q || (g.title + " " + g.tagline).toLowerCase().indexOf(q) >= 0; }).slice(0, 20).map(function (g) {
+    const link = directLink("game_" + g.id), st = (L.STATUS_LBL[g.status] || [])[L.li(lang)] || "";
+    const r = {
+      type: "article", id: ("g_" + g.id).slice(0, 64), title: g.title, description: cut((st ? st + " · " : "") + (g.tagline || L.tr(lang, "inlineDesc")), 100),
+      input_message_content: { message_text: "🎮 <b>" + esc(cut(g.title, 80)) + "</b>" + (st ? "\n" + st : "") + (g.tagline ? "\n\n" + esc(cut(g.tagline, 240)) : "") + "\n\n" + link, parse_mode: "HTML" },
+      reply_markup: { inline_keyboard: [[{ text: L.tr(lang, "inlineOpen"), url: link }]] },
+    };
+    if (g.img) r.thumbnail_url = g.img;
+    return r;
+  });
+  await ctx.call("answerInlineQuery", { inline_query_id: iq.id, results: results, cache_time: 60, is_personal: false });
+  return true;
+}
 
 async function broadcast(ctx, text) {
-  const t0 = ctx.now(), list = await ctx.fs.subscribers(500), out = { sent: 0, blocked: 0, failed: 0, left: 0, total: list.length };
+  const t0 = ctx.now(), list = (await ctx.fs.subscribers(500)).filter(function (u) { return u.tAds !== false; }), out = { sent: 0, blocked: 0, failed: 0, left: 0, total: list.length };
   for (let i = 0; i < list.length; i += 25) {
     if (ctx.now() - t0 > 8000) { out.left = list.length - i; break; } // Vercel vaqt chegarasi: qolganini bildiramiz
     const batch = list.slice(i, i + 25); let limited = false;
@@ -73,27 +130,55 @@ async function broadcast(ctx, text) {
   return out;
 }
 
-// Faqat shaxsiy chat. ctx: { call(method, payload) -> {ok,status}, fs, env, now(), sleep(ms) }
+// Faqat shaxsiy chat. ctx: { call(method, payload) -> {ok,status,data}, fs, env, now(), sleep(ms) }
 async function handle(update, ctx) {
   const env = ctx.env, q = update && update.callback_query;
+  if (update && update.inline_query && update.inline_query.id) return handleInline(update.inline_query, ctx);
   if (q && q.message && q.message.chat && q.message.chat.type === "private" && typeof q.data === "string") {
     const chat = q.message.chat.id, mid = q.message.message_id, edit = function (text, kb, html) { return ctx.call("editMessageText", { chat_id: chat, message_id: mid, text: text, parse_mode: html ? "HTML" : undefined, reply_markup: kb }); };
     const ans = function (text) { return ctx.call("answerCallbackQuery", { callback_query_id: q.id, text: text, show_alert: false }); };
-    if (q.data === "srv") { await ans(); await edit(SERVICES_TEXT, servicesKeyboard(), true); return true; }
-    if (q.data === "menu") { await ans(); await edit(TEXT, keyboard()); return true; }
-    if (q.data === "ord") { await ans(); await edit("🛒 Qaysi xizmatga buyurtma bermoqchisiz?", orderKeyboard()); return true; }
+    const known = /^(srv|menu|ord|gm|sub|bc_go|bc_no|st:[mgnao]|lg:(uz|ru|en)|o:[0-5])$/.test(q.data);
+    if (!known) return false;
+    const lang = await userLang(ctx, q.from, chat), T = function (k, v) { return L.tr(lang, k, v); };
+    if (q.data === "srv") { await ans(); await edit(svcText(lang), servicesKeyboard(lang), true); return true; }
+    if (q.data === "menu") { await ans(); await edit(T("start"), keyboard(lang)); return true; }
+    if (q.data === "ord") { await ans(); await edit(T("pickSvc"), orderKeyboard(lang)); return true; }
+    if (q.data === "gm") {
+      await ans(); let g = []; try { g = await listGames(ctx, 50); } catch (e) {}
+      const v = gamesView(lang, g); await edit(v.text, v.kb, true); return true;
+    }
+    const lg = /^lg:(uz|ru|en)$/.exec(q.data);
+    if (lg) {
+      if (ctx.fs.configured) { try { await ctx.fs.patch("tg_users", String(chat), { chatId: chat, lang: lg[1], updated: new Date(ctx.now()) }); } catch (e) {} }
+      await ans(); await edit(L.tr(lg[1], "langSet") + "\n\n" + L.tr(lg[1], "start"), keyboard(lg[1])); return true;
+    }
+    const st = /^st:([mgnao])$/.exec(q.data);
+    if (st) {
+      if (!hasGet(ctx)) { await ans(T("subNA")); return true; }
+      try {
+        let d = {}; try { d = (await ctx.fs.get("tg_subscribers", String(chat))) || {}; } catch (e) {}
+        if (st[1] !== "o") {
+          const f = TOPICS[st[1]], cur = f === "subscribed" ? d.subscribed === true : d[f] !== false, patch = { chatId: chat, updated: new Date(ctx.now()) };
+          patch[f] = !cur; d[f] = !cur;
+          if (f !== "subscribed" && !cur && d.subscribed !== true) { patch.subscribed = true; d.subscribed = true; }   // mavzuni yoqsa obuna ham yoqiladi
+          await ctx.fs.patch("tg_subscribers", String(chat), patch);
+        }
+        const v = settingsView(lang, d); await ans(); await edit(v.text, v.kb, true);
+      } catch (e) { await ans(T("err")); }
+      return true;
+    }
     const om = /^o:([0-5])$/.exec(q.data);
     if (om && PRICES[+om[1]]) {
       await ans();
       if (ctx.fs.configured) {
         try { await ctx.fs.patch("tg_order_sessions", String(chat), { chatId: chat, stage: "name", service: PRICES[+om[1]][1], updatedAt: new Date(ctx.now()) }); } catch (e) {}
       }
-      await ctx.call("sendMessage", { chat_id: chat, text: "📝 Buyurtma: " + PRICES[+om[1]][1] + "\n\n1/4. Ismingizni yozing:", reply_markup: { force_reply: true, input_field_placeholder: "Ismingiz" } });
+      await ctx.call("sendMessage", { chat_id: chat, text: T("orderPrefix") + svcName(lang, +om[1]) + "\n\n" + T("q1"), reply_markup: { force_reply: true, input_field_placeholder: T("ph") } });
       return true;
     }
     if (q.data === "sub") {
-      if (!ctx.fs.configured) { await ans("Obuna hozircha mavjud emas."); return true; }
-      try { await ctx.fs.patch("tg_subscribers", String(chat), { chatId: chat, subscribed: true, updated: new Date(ctx.now()) }); await ans("🔔 Obuna bo'ldingiz. Bekor qiliş: /stop"); } catch (e) { await ans("Xatolik. Keyinroq urinib ko'ring."); }
+      if (!ctx.fs.configured) { await ans(T("subNA")); return true; }
+      try { await ctx.fs.patch("tg_subscribers", String(chat), { chatId: chat, subscribed: true, updated: new Date(ctx.now()) }); await ans(T("subOn")); } catch (e) { await ans(T("err")); }
       return true;
     }
     if ((q.data === "bc_go" || q.data === "bc_no") && isAdmin(env, q.from && q.from.id)) {
@@ -110,61 +195,88 @@ async function handle(update, ctx) {
   const chat = m.chat.id, reply = function (text, extra) { return ctx.call("sendMessage", Object.assign({ chat_id: chat, text: text }, extra)); };
   const cm = /^\/(\w+)(?:@\w+)?(?:\s+([\s\S]*))?$/.exec(m.text);
   const cmd = cm ? cm[1].toLowerCase() : "", arg = cm && cm[2] ? cm[2].trim() : "";
+  const lang = await userLang(ctx, m.from, chat), T = function (k, v) { return L.tr(lang, k, v); };
 
   // Ko'p bosqichli buyurtma: holat Firestore'da saqlanadi, restartdan keyin ham davom etadi.
-  if (!cm && ctx.fs.configured && typeof ctx.fs.get === "function") {
+  if (!cm && hasGet(ctx)) {
     try {
       const session = await ctx.fs.get("tg_order_sessions", String(chat));
       if (session && session.stage) {
         const value = m.text.trim();
-        if (value.length < 2 || value.length > 1000) { await reply("Iltimos, 2–1000 belgi oralig'ida javob yuboring."); return true; }
+        if (value.length < 2 || value.length > 1000) { await reply(T("lenErr")); return true; }
         const fields = { updatedAt: new Date(ctx.now()) };
         const next = { name: "service", service: "details", details: "contact", contact: "done" }[session.stage];
         fields[session.stage] = value;
         if (next !== "done") {
           fields.stage = next;
           await ctx.fs.patch("tg_order_sessions", String(chat), fields);
-          const prompts = { service: "2/4. Qaysi xizmat kerak? (masalan: sayt, mobil o'yin, Telegram bot)", details: "3/4. Loyiha haqida qisqacha ma'lumot bering:", contact: "4/4. Bog'lanish uchun Telegram username yoki boshqa aloqa ma'lumotini yuboring:" };
-          await reply(prompts[next]);
+          await reply(T({ service: "q2", details: "q3", contact: "q4" }[next]));
         } else {
           const orderId = crypto.createHash("sha256").update(String(chat) + ":" + String(ctx.now()) + ":" + value).digest("hex");
           const order = { chatId: chat, customerName: session.name || "", service: session.service || "", details: session.details || "", contact: value, status: "new", createdAt: new Date(ctx.now()) };
           await ctx.fs.createOnce("tg_orders", orderId, order);
           await ctx.fs.patch("tg_order_sessions", String(chat), { stage: "", completedAt: new Date(ctx.now()) });
-          if (env.TELEGRAM_ADMIN_ID) await ctx.call("sendMessage", { chat_id: env.TELEGRAM_ADMIN_ID, text: "🆕 Yangi buyurtma\\nIsm: " + esc(order.customerName) + "\\nXizmat: " + esc(order.service) + "\\nTavsif: " + esc(order.details) + "\\nAloqa: " + esc(order.contact) + "\\nChat ID: " + chat, parse_mode: "HTML" });
-          await reply("✅ Buyurtmangiz qabul qilindi. Tez orada siz bilan bog'lanamiz!");
+          if (env.TELEGRAM_ADMIN_ID) await ctx.call("sendMessage", { chat_id: env.TELEGRAM_ADMIN_ID, text: "🆕 Yangi buyurtma\nIsm: " + esc(order.customerName) + "\nXizmat: " + esc(order.service) + "\nTavsif: " + esc(order.details) + "\nAloqa: " + esc(order.contact) + "\nChat ID: " + chat, parse_mode: "HTML" });
+          await reply(T("orderOk"));
         }
         return true;
       }
     } catch (e) { console.error("order session error", e && e.name); }
   }
 
-  // Buyurtma: eski reply usuli ham orqaga moslik uchun saqlanadi.
+  // Buyurtma: eski reply usuli ham orqaga moslik uchun saqlanadi (3 tilning birortasidagi sarlavha qabul qilinadi).
   const rp = m.reply_to_message;
-  if (!cm && rp && typeof rp.text === "string" && rp.text.indexOf(ORDER_PREFIX) === 0) {
-    const svc = PRICES.find(function (p) { return rp.text.split("\n")[0] === ORDER_PREFIX + p[1]; });
+  if (!cm && rp && typeof rp.text === "string") {
+    const first = rp.text.split("\n")[0]; let svc = null;
+    L.LANGS.forEach(function (l) { PRICES.forEach(function (p, i) { if (first === L.tr(l, "orderPrefix") + svcName(l, i)) svc = p; }); });
     if (svc) {
       const txt = m.text.trim();
-      if (txt.length < 3 || txt.length > 2000) { await reply("Tavsif 3 dan 2000 belgigacha bo'lsin. Qaytadan yozing."); return true; }
-      if (!env.TELEGRAM_ADMIN_ID) { await reply("Buyurtma qabul qiliş hozircha sozlanmagan. Adminga yozing: " + ADMIN); return true; }
+      if (txt.length < 3 || txt.length > 2000) { await reply(T("descErr")); return true; }
+      if (!env.TELEGRAM_ADMIN_ID) { await reply(T("orderNoAdmin") + ADMIN); return true; }
       const u = m.from || {}, uname = u.username ? " (@" + u.username + ")" : "";
       const r = await ctx.call("sendMessage", { chat_id: env.TELEGRAM_ADMIN_ID, parse_mode: "HTML", text: "🆕 <b>Yangi buyurtma (bot)</b>\n\n<b>Xizmat:</b> " + esc(svc[0] + " " + svc[1]) + "\n<b>Mijoz:</b> <a href=\"tg://user?id=" + Number(u.id || chat) + "\">" + esc(nameOf(u)) + "</a>" + esc(uname) + "\n<b>ID:</b> " + Number(u.id || chat) + "\n\n<b>Tavsif:</b>\n" + esc(txt) });
-      await reply(r.ok ? "✅ Buyurtmangiz qabul qilindi. Tez orada siz bilan bog'lanamiz." : "⚠️ Yuborib bo'lmadi. Iltimos, adminga yozing: " + ADMIN);
+      await reply(r.ok ? T("orderOk") : T("orderFail") + ADMIN);
       return true;
     }
   }
-  if (cmd === "id") { await reply("Sizning Telegram ID'ingiz: " + chat); return true; }
-  if (cmd === "help") { await reply(HELP); return true; }
-  if (cmd === "services") { await reply(SERVICES_TEXT, { parse_mode: "HTML" }); return true; }
-  if (cmd === "about") { await reply("🚀 PixelCore Studio — mustaqil o'yin va dasturiy mahsulotlar studiyasi.\\n\\n🌍 " + SITE + "\\n📢 " + CHANNEL + "\\n📸 https://www.instagram.com/esalimniyazov?igsh=MWx1YW14anFrenczOQ==\\n▶️ https://www.youtube.com/@pixelcorestudioyoutube"); return true; }
-  if (cmd === "portfolio") { await reply("🎮 Portfolio va loyihalar: " + SITE + "games.html\\n🌐 Web loyiha: " + SITE); return true; }
-  if (cmd === "contact") { await reply("📩 Aloqa: " + ADMIN + "\\n🌍 " + SITE + "contact.html"); return true; }
-  if (cmd === "order") { await reply("📝 Buyurtma berish uchun xizmatni tanlang:", { reply_markup: orderKeyboard() }); return true; }
+  if (cmd === "id") { await reply(T("yourId") + chat); return true; }
+  if (cmd === "help") { await reply(T("help")); return true; }
+  if (cmd === "services") { await reply(svcText(lang), { parse_mode: "HTML" }); return true; }
+  if (cmd === "about") { await reply(T("about") + "\n\n🌍 " + SITE + "\n📢 " + CHANNEL + "\n📸 https://www.instagram.com/esalimniyazov?igsh=MWx1YW14anFrenczOQ==\n▶️ https://www.youtube.com/@pixelcorestudioyoutube"); return true; }
+  if (cmd === "portfolio") { await reply(T("portfolio") + SITE + "/games.html\n" + T("web") + SITE); return true; }
+  if (cmd === "contact") { await reply(T("contact") + ADMIN + "\n🌍 " + SITE + "/contact.html"); return true; }
+  if (cmd === "order") { await reply(T("pickSvc"), { reply_markup: orderKeyboard(lang) }); return true; }
+  if (cmd === "lang") { await reply(T("langAsk"), { reply_markup: langKeyboard() }); return true; }
+  if (cmd === "games") {
+    let g = []; try { g = await listGames(ctx, 50); } catch (e) {}
+    const v = gamesView(lang, g); await reply(v.text, { parse_mode: "HTML", reply_markup: v.kb }); return true;
+  }
+  if (cmd === "settings") {
+    if (!hasGet(ctx)) { await reply(T("subNA")); return true; }
+    let d = {}; try { d = (await ctx.fs.get("tg_subscribers", String(chat))) || {}; } catch (e) {}
+    const v = settingsView(lang, d); await reply(v.text, { parse_mode: "HTML", reply_markup: v.kb }); return true;
+  }
+  if (cmd === "invite") { await reply(T("invite", { link: directLink("ref_" + Number((m.from && m.from.id) || chat)) }), { parse_mode: "HTML", disable_web_page_preview: true }); return true; }
   if (cmd === "stop") {
     if (ctx.fs.configured) { try { await ctx.fs.patch("tg_subscribers", String(chat), { chatId: chat, subscribed: false, updated: new Date(ctx.now()) }); } catch (e) {} }
-    await reply("🔕 Yangiliklar obunasi bekor qilindi."); return true;
+    await reply(T("subOff")); return true;
   }
   if (isAdmin(env, m.from && m.from.id)) {
+    if (cmd === "setup") {
+      // Bir marta (yoki matnlar o'zgarganda) ishga tushiring: buyruqlar menyusi (3 til) va chatdagi "Ilovani ochish" tugmasi.
+      const res = [];
+      for (const code of [""].concat(L.LANGS.filter(function (c) { return c !== "uz"; }))) {
+        const p = { commands: L.COMMANDS.map(function (c) { return { command: c[0], description: c[1][L.li(code || "uz")] }; }) };
+        if (code) p.language_code = code;
+        res.push((await ctx.call("setMyCommands", p)).ok);
+      }
+      res.push((await ctx.call("setChatMenuButton", { menu_button: { type: "web_app", text: "🎮 PixelCore", web_app: { url: SITE + "/" } } })).ok);
+      await reply(res.every(Boolean) ? "✅ Buyruqlar menyusi (uz/ru/en) va 'Ilovani ochish' tugmasi o'rnatildi." : "⚠️ Ba'zi sozlamalar o'rnatilmadi (" + res.map(function (x) { return x ? "✓" : "✗"; }).join("") + "). Qayta urinib ko'ring."); return true;
+    }
+    if (cmd === "health") {
+      const r = await ctx.call("getWebhookInfo", {}), w = (r.data && r.data.result) || {};
+      await reply(r.ok ? "🩺 Webhook: " + (w.url ? "✅ ulangan" : "❌ ulanmagan") + "\nKutayotgan update: " + (w.pending_update_count || 0) + (w.last_error_date ? "\nOxirgi xato: " + new Date(w.last_error_date * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC — " + cut(w.last_error_message, 160) : "\nXato yo'q ✅") : "⚠️ Telegram'dan holatni olib bo'lmadi."); return true;
+    }
     if (cmd === "business_on" || cmd === "business_off") {
       if (!ctx.fs.configured) { await reply("⚠️ Firestore sozlanmagan."); return true; }
       try { await ctx.fs.patch("tg_business_settings", "global", { enabled: cmd === "business_on", updatedAt: new Date(ctx.now()) }); await reply(cmd === "business_on" ? "✅ Business avtomatik javoblari yoqildi." : "🔕 Business avtomatik javoblari o'chirildi."); }
@@ -176,7 +288,7 @@ async function handle(update, ctx) {
         const st = await ctx.fs.get("tg_business_settings", "global") || {};
         const conns = await ctx.fs.list("tg_business_connections", 100);
         const customers = await ctx.fs.list("tg_business_customers", 100);
-        await reply("📊 Business holati\\nAvtomatik javob: " + (st.enabled === false ? "o'chiq" : "yoqilgan") + "\\nUlangan akkauntlar: " + conns.filter(x => x.enabled && x.canReply).length + "\\nMijozlar: " + customers.length);
+        await reply("📊 Business holati\nAvtomatik javob: " + (st.enabled === false ? "o'chiq" : "yoqilgan") + "\nUlangan akkauntlar: " + conns.filter(x => x.enabled && x.canReply).length + "\nMijozlar: " + customers.length);
       } catch (e) { await reply("⚠️ Business ma'lumotlarini o'qib bo'lmadi."); }
       return true;
     }
@@ -195,7 +307,7 @@ async function handle(update, ctx) {
     if (cmd === "business_customers") {
       try {
         const customers = await ctx.fs.list("tg_business_customers", 30);
-        await reply(customers.length ? "👥 Oxirgi mijozlar:\\n" + customers.map((c, i) => (i + 1) + ". " + (c.firstName || "Mijoz") + (c.username ? " (@" + c.username + ")" : "") + " — chat " + c.chatId + (c.adminPaused ? " [admin pauza]" : "")).join("\\n") : "Mijozlar tarixi bo'sh.");
+        await reply(customers.length ? "👥 Oxirgi mijozlar:\n" + customers.map((c, i) => (i + 1) + ". " + (c.firstName || "Mijoz") + (c.username ? " (@" + c.username + ")" : "") + " — chat " + c.chatId + (c.adminPaused ? " [admin pauza]" : "")).join("\n") : "Mijozlar tarixi bo'sh.");
       } catch (e) { await reply("⚠️ Mijozlar tarixini o'qib bo'lmadi."); }
       return true;
     }
@@ -217,7 +329,7 @@ async function handle(update, ctx) {
       try {
         const events = await ctx.fs.list("tg_business_events", 100);
         const history = events.filter(x => String(x.chatId) === arg).sort((a, b) => Date.parse(a.createdAt || 0) - Date.parse(b.createdAt || 0)).slice(-20);
-        await reply(history.length ? "🗂 Mijoz murojaatlari tarixi (oxirgi 20):\\n" + history.map((x, i) => (i + 1) + ". " + (x.fromAdmin ? "ADMIN" : "MIJOZ") + ": " + String(x.text || "").slice(0, 250)).join("\\n") : "Bu chat bo'yicha tarix topilmadi.");
+        await reply(history.length ? "🗂 Mijoz murojaatlari tarixi (oxirgi 20):\n" + history.map((x, i) => (i + 1) + ". " + (x.fromAdmin ? "ADMIN" : "MIJOZ") + ": " + String(x.text || "").slice(0, 250)).join("\n") : "Bu chat bo'yicha tarix topilmadi.");
       } catch (e) { await reply("⚠️ Murojaatlar tarixini o'qib bo'lmadi."); }
       return true;
     }
@@ -240,14 +352,14 @@ async function handle(update, ctx) {
       try {
         const a = await ctx.fs.list("tg_orders", 20), b = await ctx.fs.list("tg_business_orders", 20);
         const all = a.map(x => Object.assign({ source: "Bot" }, x)).concat(b.map(x => Object.assign({ source: "Business" }, x))).sort((x, y) => Date.parse(y.createdAt || 0) - Date.parse(x.createdAt || 0)).slice(0, 20);
-        await reply(all.length ? "🧾 Oxirgi buyurtmalar:\\n" + all.map((o, i) => (i + 1) + ". [" + o.source + "] " + (o.customerName || o.name || "Mijoz") + " — " + String(o.service || "").slice(0, 100) + "\\n" + String(o.details || "").slice(0, 180)).join("\\n\\n") : "Hozircha buyurtmalar yo'q.");
+        await reply(all.length ? "🧾 Oxirgi buyurtmalar:\n" + all.map((o, i) => (i + 1) + ". [" + o.source + "] " + (o.customerName || o.name || "Mijoz") + " — " + String(o.service || "").slice(0, 100) + "\n" + String(o.details || "").slice(0, 180)).join("\n\n") : "Hozircha buyurtmalar yo'q.");
       } catch (e) { await reply("⚠️ Buyurtmalarni o'qib bo'lmadi."); }
       return true;
     }
     if (cmd === "business_orders") {
       try {
         const orders = await ctx.fs.list("tg_business_orders", 20);
-        await reply(orders.length ? "🧾 Oxirgi buyurtmalar:\\n" + orders.map((o, i) => (i + 1) + ". " + (o.customerName || "Mijoz") + (o.username ? " (@" + o.username + ")" : "") + " — " + String(o.details || "").slice(0, 220)).join("\\n\\n") : "Hozircha Business buyurtmalari yo'q.");
+        await reply(orders.length ? "🧾 Oxirgi buyurtmalar:\n" + orders.map((o, i) => (i + 1) + ". " + (o.customerName || "Mijoz") + (o.username ? " (@" + o.username + ")" : "") + " — " + String(o.details || "").slice(0, 220)).join("\n\n") : "Hozircha Business buyurtmalari yo'q.");
       } catch (e) { await reply("⚠️ Buyurtmalarni o'qib bo'lmadi."); }
       return true;
     }
@@ -257,12 +369,12 @@ async function handle(update, ctx) {
     }
     if (cmd === "broadcast") {
       if (!arg || arg.length > 3500) { await reply("Foydalanish: /broadcast <matn> (1–3500 belgi)"); return true; }
-      let n = 0; try { n = (await ctx.fs.subscribers(500)).length; } catch (e) { await reply("⚠️ Firestore'ga ulanib bo'lmadi."); return true; }
+      let n = 0; try { n = (await ctx.fs.subscribers(500)).filter(function (u) { return u.tAds !== false; }).length; } catch (e) { await reply("⚠️ Firestore'ga ulanib bo'lmadi."); return true; }
       await reply(arg, { reply_markup: { inline_keyboard: [[{ text: "✅ Yuborish (" + n + " obunachi)", callback_data: "bc_go" }, { text: "❌ Bekor", callback_data: "bc_no" }]] } });
       return true;
     }
   }
-  await reply(TEXT, { reply_markup: keyboard() });
+  await reply(T("start"), { reply_markup: keyboard(lang) });
   return true;
 }
 // Kanal posti -> Firestore "channel_posts" (matn/izoh 400 belgigacha). Faqat sozlangan kanal (TELEGRAM_CHANNEL_ID) qabul qilinadi.
@@ -287,7 +399,8 @@ async function handler(req, res, deps) {
       call: async function (method, payload) {
         const r = await doFetch("https://api.telegram.org/bot" + token + "/" + method, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
         if (!r.ok) console.error(method + " status", r.status); // token logga yozilmaydi
-        return { ok: r.ok, status: r.status };
+        let data = null; try { if (typeof r.json === "function") data = await r.json(); } catch (e) {}
+        return { ok: r.ok, status: r.status, data: data };
       },
     };
     const update = req.body || {};

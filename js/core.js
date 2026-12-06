@@ -106,7 +106,7 @@ function buildLayout() {
     '<button class="ib burger" id="burger" type="button" aria-expanded="false" aria-controls="mnav" aria-label="' + esc(t("nav.menu")) + '">' + ICON_MENU + "</button></div></div></header>";
   const f = $("site-footer");
   if (f) f.innerHTML = '<footer><div class="wrap"><div class="fgrid"><div><a class="brand" href="index.html"><svg><use href="#logo"/></svg><span>PixelCore Studio</span></a><p>' + esc(t("foot.tag")) + "</p></div>" +
-    "<div><h4>" + esc(t("foot.explore")) + '</h4><a href="games.html">' + esc(t("nav.games")) + '</a><a href="news.html">' + esc(t("nav.news")) + '</a><a href="services.html">' + esc(t("nav.services")) + "</a></div>" +
+    "<div><h4>" + esc(t("foot.explore")) + '</h4><a href="games.html">' + esc(t("nav.games")) + '</a><a href="news.html">' + esc(t("nav.news")) + '</a><a href="services.html">' + esc(t("nav.services")) + '</a><a href="bot.html">' + esc(t("nav.bot")) + "</a></div>" +
     "<div><h4>" + esc(t("foot.studio")) + '</h4><a href="about.html">' + esc(t("nav.about")) + '</a><a href="about.html#team">' + esc(t("about.team")) + '</a><a href="about.html#tech">' + esc(t("about.tech")) + '</a><a href="contact.html">' + esc(t("nav.contact")) + "</a></div>" +
     "<div><h4>" + esc(t("foot.follow")) + '</h4><a data-link="telegram" target="_blank" rel="noopener">Telegram</a><a data-link="instagram" target="_blank" rel="noopener">Instagram</a>' + (LINKS.youtube ? '<a data-link="youtube" target="_blank" rel="noopener">YouTube</a>' : "") + '<a data-link="support" target="_blank" rel="noopener">' + esc(t("contact.support")) + "</a></div></div>" +
     '<div class="fbot"><span>© ' + new Date().getFullYear() + ' PixelCore Studio</span><span><a href="privacy.html">' + esc(t("foot.privacy")) + '</a> · <a href="ideas.html">' + esc(t("nav.ideas")) + '</a> · <a href="status.html">' + esc(t("nav.status")) + '</a> · <button class="link-btn" id="ckOpen" type="button">' + esc(t("cookie.prefs")) + '</button> · <button class="link-btn" id="installBtn" type="button" hidden>' + esc(t("pwa.install")) + "</button></span></div></div></footer>";
@@ -373,7 +373,7 @@ function initPromo() {
 }
 
 /* ---------- Ishga tushirish ---------- */
-const META = { home: 1, games: 1, news: 1, services: 1, about: 1, contact: 1, profile: 1, admin: 1, ideas: 1, status: 1 };
+const META = { home: 1, games: 1, news: 1, services: 1, about: 1, contact: 1, profile: 1, admin: 1, ideas: 1, status: 1, bot: 1 };
 function boot() {
   applyI18n(document);
   buildLayout(); applyI18n(document);

@@ -326,3 +326,14 @@ Sandbox'da internet yo'q: brauzer testlari **soxta Firebase** (`tests/fake-fireb
 | Eski testlar (3.0 dan keyin) | `e2e` ✅129 (5 ta **avvaldan mavjud** xato — o'zgarishsiz: roadmap/devlog, 3 ta YouTube, profil feedback o'chirish; asl `pixelcore-v2_9.zip` da ham shunday), `gamepage.e2e` ✅80, `fx.e2e` ✅53, `fx2.e2e` ✅60, `newyear.e2e` ✅41, `tg.e2e` ✅99, birlik testlar (`bot`, `business`, `fs`, `fx`, `newyear`, `notify`, `share`, `sitemap`, `gamepage`) ✅ |
 
 **Eslatma:** `tests/tg.e2e.js` ga bitta o'zgartirish kiritildi: endi Telegram skripti faqat Mini App belgisi (`pc-tg`) bor sessiyada yuklanadi, test shu belgini qo'yadi. Tekshiruv paytida topilgan va tuzatilgan xato: qidiruvda sarlavha mos kelmasa ham +10 ball berilib, hamma natija chiqardi (eski `e2e` aniqladi); endi aniqlik testi bor.
+
+## 3.1 (2026-12-06)
+Sandbox'da internet va Playwright yo'q edi, shuning uchun brauzer (e2e) testlari BU versiya uchun ishga tushirilmadi.
+| Test | Natija |
+|---|---|
+| `node tests/v31.test.js` (bot, tg-prefs, taklif, notify, publish, `js/tg.js` soxta Telegram bilan) | ✅ 97/97 |
+| `bot, notify, fs, v3-server, v3, gamepage, fx, newyear, business, sitemap, share` testlari | ✅ o'tdi |
+| `node --check` barcha `js/*.js` va `api/*.js` | ✅ |
+| `bot-qr.svg` — OpenCV bilan qayta o'qildi, `https://t.me/pixelcorestudio_bot` chiqdi | ✅ |
+| `node tests/check-i18n.js` | ⚠️ yangi kalitlar to'liq; 3.0 dan qolgan `roadmap.html`/`devlog.html` kalitlari yetishmaydi (bu sahifalar yo'naltirilgan) |
+Tekshirilmagan (haqiqiy Telegram kerak): `js/v3.js`/`js/v3-pages.js` dagi profil paneli, hikoya, ikkinchi tugma, bulutdan kutubxona tiklash va bot buyruqlarining jonli ishlashi.
