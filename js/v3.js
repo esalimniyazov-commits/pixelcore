@@ -16,8 +16,13 @@ function seasonPick(now, mode, list) {
   if (mode === "off") return "";
   list = list || [];
   if (mode && mode !== "auto") return list.some(function (x) { return x.id === mode; }) ? mode : (mode === "newyear" ? "newyear" : "");
-  const cur = (now.getMonth() + 1) * 100 + now.getDate(), md = function (s) { const m = /^(\d{1,2})-(\d{1,2})$/.exec(s || ""); return m ? (+m[1]) * 100 + (+m[2]) : 0; };
-  for (let i = 0; i < list.length; i++) { const a = md(list[i].from), b = md(list[i].to); if (a && b && (a <= b ? cur >= a && cur <= b : cur >= a || cur <= b)) return list[i].id; }
+  const cur = (now.getMonth() + 1) * 100 + now.getDate(), full = now.getFullYear() * 10000 + cur, md = function (s) { const m = /^(\d{1,2})-(\d{1,2})$/.exec(s || ""); return m ? (+m[1]) * 100 + (+m[2]) : 0; };
+  const ymd = function (s) { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s || ""); return m ? (+m[1]) * 10000 + (+m[2]) * 100 + (+m[3]) : 0; };   // 3.2: yil bilan (hayit kabi har yili o'zgaradigan sanalar)
+  for (let i = 0; i < list.length; i++) {
+    const fy = ymd(list[i].from), ty = ymd(list[i].to);
+    if (fy && ty) { if (full >= fy && full <= ty) return list[i].id; continue; }
+    const a = md(list[i].from), b = md(list[i].to); if (a && b && (a <= b ? cur >= a && cur <= b : cur >= a || cur <= b)) return list[i].id;
+  }
   return "";
 }
 /* Qidiruv: har qanday yozuv (lotin, yangi alifbo, kirill) bitta lotin "skelet"ga keltiriladi. */

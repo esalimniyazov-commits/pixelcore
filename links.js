@@ -62,6 +62,15 @@ const PROMO = { enabled: true, delaySec: 12, hideDays: 3 };
 const SEASONS = [
   { id: "navruz", from: "03-14", to: "03-24" },
   { id: "independence", from: "08-28", to: "09-02" },
+  // 3.2: yangi mavsumlar. Yangi yil (11-26..01-15) bilan to'qnashmasligi uchun dekabrdagi bayramlar qo'shilmagan.
+  { id: "women", from: "03-07", to: "03-08" },
+  { id: "teachers", from: "09-30", to: "10-01" },
+  // Hayit sanalari oy kalendariga bog'liq, har yili o'zgaradi: "YYYY-MM-DD" ko'rinishida yil bilan yoziladi. Sanalar TAXMINIY (±1 kun kengroq oyna);
+  // rasmiy e'lon qilingach admin paneldan "Mavsum" bo'limida "Hayit"ni majburiy yoqib/o'chirish mumkin. Keyingi yillar uchun shu ro'yxatni to'ldiring.
+  { id: "hayit", from: "2027-03-08", to: "2027-03-11" }, { id: "hayit", from: "2027-05-15", to: "2027-05-18" },
+  { id: "hayit", from: "2028-02-25", to: "2028-02-28" }, { id: "hayit", from: "2028-05-04", to: "2028-05-07" },
+  { id: "hayit", from: "2029-02-13", to: "2029-02-16" }, { id: "hayit", from: "2029-04-22", to: "2029-04-25" },
+  { id: "hayit", from: "2030-02-04", to: "2030-02-07" }, { id: "hayit", from: "2030-04-12", to: "2030-04-15" },
 ];
 const NEWYEAR = { enabled: true, from: "11-26", to: "01-15" };
 

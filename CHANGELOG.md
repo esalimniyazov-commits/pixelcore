@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 3.2.0 — 2026-12-07 (Dizayn yangilanishi: sayt va bot)
+Faqat ko'rinish: ishlash tartibi, ma'lumotlar bazasi va qoidalar o'zgarmagan. Yangi qatlam `style32.css` (eski `style.css` tegilmagan), `js/theme.js` (sahifa chizilishidan oldin), `js/v32.js`.
+- **Yagona dizayn tili:** dizayn tokenlari (`style32.css` boshida) va **brend qo'llanmasi** `brand.html` (rang namunalari haqiqiy CSS'dan olinadi, shriftlar, tugmalar, maskot, stikerlar, qoidalar).
+- **Maskot Pixi:** 20x20 piksel personaj, kod bilan chiziladi (`tools/make-mascot.py`) → `mascot/*.svg` va `stickers/*.png`. 404, oflayn, bo'sh ro'yxat, PixelCore ID va admin kartalarida.
+- **Yorug' mavzu:** to'q / yorug' / tizimga mos; sarlavhadagi tugma bilan almashtiriladi, `localStorage pc-theme`. Standart — to'q (brend). Mini App'da tanlov bo'lmasa Telegram mavzusiga ergashadi va Telegram sarlavha ranglari mos o'zgaradi.
+- **Navigatsiya:** shaffof-xira sarlavha, faol havola ostida piksel belgi; telefonda pastki panel (Bosh · O'yinlar · Yangilik · Xizmatlar · Profil).
+- **Harakatlar 2.0:** tugma bosilish effekti, kursor nuri (kartalar/panellar), piksel yuklanish belgisi, kartalar ketma-ket paydo bo'lishi. `prefers-reduced-motion` hurmat qilinadi.
+- **Mavsumlar:** Xalqaro xotin-qizlar kuni (8-mart), Ustoz va murabbiylar kuni (1-oktyabr), Hayit (2027–2030, **taxminiy** sanalar — `links.js` da yil bilan, `seasonPick` endi `YYYY-MM-DD` ni tushunadi). Admin paneldagi "Mavsum" ro'yxatiga qo'shildi. Yangi yil bilan to'qnashmasligi uchun dekabrdagi bayramlar qo'shilmagan.
+- **O'yin kartalari 2.0:** "Yangi" belgisi (14 kun), kursor ostida ko'tarilish va rasm yaqinlashishi, quyi qatlam. **O'yin sahifasi:** yirik sarlavha, shisha kartalar, bo'lim sarlavhalarida piksel belgi, katta tugma.
+- **PixelCore ID:** profil — ID-karta ko'rinishida, "Karta rasmini saqlash" (PNG, 960x540) tugmasi.
+- **Admin panel:** yon menyu va kartalar sayqallandi.
+- **Telegram stikerlari:** 12 ta (`stickers/`, 512x512 PNG, shaffof fon, oq kontur) + `stickers/README_uz.txt` (qanday yuklash).
+- SW `pc-v3.2.0`; yangi fayllar keshga qo'shildi.
+
 ## 3.1.0 — 2026-12-06 (Telegram bot va Mini App yangilanishi: tanlangan 14 ta imkoniyat)
 **Bot (`api/bot.js`)**
 - **Xato tuzatildi:** adminga buyurtma xabari va boshqa matnlarda satr uzilishi `\n` belgisi bo'lib chiqib qolgan edi (9 joy).

@@ -337,3 +337,14 @@ Sandbox'da internet va Playwright yo'q edi, shuning uchun brauzer (e2e) testlari
 | `bot-qr.svg` — OpenCV bilan qayta o'qildi, `https://t.me/pixelcorestudio_bot` chiqdi | ✅ |
 | `node tests/check-i18n.js` | ⚠️ yangi kalitlar to'liq; 3.0 dan qolgan `roadmap.html`/`devlog.html` kalitlari yetishmaydi (bu sahifalar yo'naltirilgan) |
 Tekshirilmagan (haqiqiy Telegram kerak): `js/v3.js`/`js/v3-pages.js` dagi profil paneli, hikoya, ikkinchi tugma, bulutdan kutubxona tiklash va bot buyruqlarining jonli ishlashi.
+
+## 3.2 (2026-12-07) — dizayn
+| Tekshiruv | Natija |
+|---|---|
+| `node tests/v32.test.js` (sahifalarga ulanish, mavzu, mavsumlar, lug'at, maskot/stikerlar, SW, CSS xavfsizligi) | ✅ 115/115 |
+| `v31, bot, notify, fs, v3-server, v3, gamepage, fx, newyear, business, sitemap, share` | ✅ o'tdi |
+| Python Playwright + soxta Firebase: **19 sahifa** yorug' mavzuda (kirgan foydalanuvchi) va telefon (390px) o'lchamida — JS xatosi yo'q | ✅ |
+| Skrinshot ko'rigi (to'q, yorug', telefon): bosh sahifa, katalog, o'yin, brend, 404, profil, admin, mavsum | ✅ ko'zdan kechirildi |
+| ID karta PNG yuklash (haqiqiy brauzerda bosilib, fayl ko'rildi) | ✅ |
+⚠️ `tests/e2e.js` va boshqa Node-Playwright testlari bu muhitda ishga tushmadi (Node'da `playwright` moduli yo'q). Dizayn qatlami qo'shimcha bo'lgani uchun xavf past, lekin yuklashdan oldin o'zingizda `node tests/e2e.js` ni yurgizing.
+⚠️ Haqiqiy Telegram ichida (Mini App yorug' mavzusi, pastki panel) va Safari/Firefox'da ko'rinish tekshirilmagan.

@@ -1,0 +1,188 @@
+/* PixelCore Studio 3.2 — dizayn qatlami. style.css'dan KEYIN yuklanadi (faqat qayta belgilaydi, eski fayl o'zgarmagan).
+   1) Dizayn tokenlari  2) Yorug' mavzu  3) Navigatsiya  4) Kartalar  5) O'yin sahifasi  6) PixelCore ID  7) Harakatlar
+   8) Bo'sh holat / xato  9) Admin  10) Mavsumlar  11) Mobil pastki panel  12) Brend sahifasi. Brend qoidalari: brand.html */
+
+/* ---------- 1) Dizayn tokenlari ---------- */
+:root{
+  --r-sm:10px;--r-md:16px;--r-lg:24px;
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:40px;
+  --sh-1:0 1px 2px rgba(0,0,0,.25);--sh-2:0 8px 24px rgba(0,0,0,.35);--sh-3:0 18px 48px rgba(0,0,0,.45);
+  --card-bg:linear-gradient(180deg,rgba(26,16,46,.85),rgba(14,9,24,.9));--surface:rgba(18,11,31,.6);--surface-2:rgba(18,11,31,.72);--field:rgba(10,6,18,.85);
+  --nav-bg:rgba(8,5,15,.82);--grid-line:rgba(42,27,69,.35);--badge-bg:rgba(6,4,12,.78);--on-accent:#fff;
+  --mascot-eye:#f5f0ff;
+}
+
+/* ---------- 2) Yorug' mavzu ---------- */
+html[data-theme="light"]{
+  --bg:#f6f3ff;--bg2:#ece6fb;--panel:#ffffff;--panel2:#f1ecfc;--line:#d8cdee;--text:#1b1230;--muted:#645a80;
+  --v1:#9333ea;--v2:#7c3aed;--v3:#6d28d9;--v4:#4c1d95;--ok:#15803d;--warn:#b45309;--info:#1d4ed8;--bad:#b91c1c;
+  --m1:#7c3aed;--m2:#6d28d9;--dot:#6d28d9;--glow:0 6px 22px rgba(124,58,237,.28);color-scheme:light;
+  --sh-1:0 1px 2px rgba(60,30,120,.12);--sh-2:0 8px 24px rgba(60,30,120,.14);--sh-3:0 18px 48px rgba(60,30,120,.18);
+  --card-bg:linear-gradient(180deg,#ffffff,#f7f3ff);--surface:rgba(255,255,255,.72);--surface-2:rgba(255,255,255,.86);--field:#ffffff;
+  --nav-bg:rgba(246,243,255,.86);--grid-line:rgba(124,58,237,.09);--badge-bg:rgba(255,255,255,.9);
+}
+html[data-theme="light"] body::before{background:radial-gradient(900px 500px at 85% -10%,rgba(168,85,247,.20),transparent 60%),radial-gradient(700px 500px at -10% 30%,rgba(124,58,237,.10),transparent 60%),linear-gradient(var(--grid-line) 1px,transparent 1px),linear-gradient(90deg,var(--grid-line) 1px,transparent 1px);background-size:auto,auto,52px 52px,52px 52px}
+html[data-theme="light"] #bgc{opacity:.35}
+html[data-theme="light"] .nav.solid,.nav.solid{background:var(--nav-bg)}
+.ib,.plats span,.chip,.kv div,.feats li,.log div,.cm,.facts li,.faq details,.link,.partners a,.item,.steps li,.tl-i,.rsum,.idea,.srow,.rm .col{background:var(--surface)}
+.panel{background:var(--surface-2)}
+.card{background:var(--card-bg)}
+.field{background:var(--field)}
+.fav{background:var(--badge-bg)}.st{background:var(--badge-bg)}
+html[data-theme="light"] .stat{background:linear-gradient(160deg,rgba(124,58,237,.10),rgba(255,255,255,.8))}
+html[data-theme="light"] .feat,html[data-theme="light"] .ai-banner{background:linear-gradient(135deg,rgba(124,58,237,.14),rgba(255,255,255,.9))}
+html[data-theme="light"] .cover,html[data-theme="light"] .vid-poster.px{background:radial-gradient(circle at 30% 20%,rgba(168,85,247,.35),#e9e0fb)}
+html[data-theme="light"] footer{background:rgba(255,255,255,.7)}
+html[data-theme="light"] .cookie,html[data-theme="light"] .promo,html[data-theme="light"] .g-mini,html[data-theme="light"] .g-nav::before,html[data-theme="light"] .g-arr,html[data-theme="light"] .fx-top,html[data-theme="light"] kbd{background:rgba(255,255,255,.96)}
+html[data-theme="light"] dialog::backdrop{background:rgba(40,20,80,.45)}
+html[data-theme="light"] .season-bar{background:linear-gradient(90deg,rgba(124,58,237,.14),rgba(255,255,255,.8))}
+html[data-theme="light"] h1,html[data-theme="light"] h2,html[data-theme="light"] h3{color:var(--text)}
+html[data-theme="light"] .hero h1 .grad,html[data-theme="light"] .grad{filter:saturate(1.1) brightness(.85)}
+html[data-theme="light"] .btn.primary{color:#fff}
+html[data-theme="light"] .tags span,html[data-theme="light"] .btn{color:var(--text)}
+html[data-theme="light"] .btn.primary,html[data-theme="light"] .pill{color:#fff}
+html[data-theme="light"] .pill{background:linear-gradient(135deg,#7c3aed,#9333ea);border-color:transparent}
+html[data-theme="light"] .link-btn,html[data-theme="light"] a.more{color:var(--v3)}
+html[data-theme="light"] .muted,html[data-theme="light"] .lead{color:var(--muted)}
+html[data-theme="light"] #site-header .brand svg,html[data-theme="light"] footer .brand svg{filter:drop-shadow(0 2px 6px rgba(124,58,237,.35))}
+
+/* Mavzu tugmasi (sarlavhada) */
+.theme-btn{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;padding:0}
+.theme-btn svg{width:20px;height:20px}
+.theme-btn:hover{border-color:var(--v2)}
+
+html[data-theme="light"] .ny-cd,html[data-theme="light"] .ny-box{background:var(--surface-2);color:var(--text)}
+@media(max-width:860px){html[data-theme="light"] .nav nav{background:rgba(255,255,255,.97)}}
+
+/* ---------- 3) Navigatsiya 2.0 ---------- */
+.nav.solid{backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 12px 32px -22px rgba(124,58,237,.7)}
+.nav nav a{position:relative}
+.nav nav a.on{color:var(--text);background:linear-gradient(180deg,rgba(168,85,247,.24),rgba(168,85,247,.08))}
+.nav nav a.on::after{content:"";position:absolute;left:50%;bottom:2px;width:4px;height:4px;margin-left:-2px;background:var(--v1);box-shadow:-7px 0 0 var(--v3),7px 0 0 var(--v3)}
+.brand svg{transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.brand:hover svg{transform:rotate(-8deg) scale(1.06)}
+
+/* ---------- 4) O'yin kartalari 2.0 ---------- */
+.card{border-radius:var(--r-md);box-shadow:var(--sh-1);transition:transform .28s cubic-bezier(.2,.7,.2,1),border-color .25s,box-shadow .28s}
+.card .cover::after{content:"";position:absolute;inset:auto 0 0 0;height:60%;background:linear-gradient(transparent,rgba(6,4,12,.6));pointer-events:none;z-index:1}
+html[data-theme="light"] .card .cover::after{background:linear-gradient(transparent,rgba(60,30,120,.28))}
+.card .g-icon,.card .cover .ic{z-index:2}
+.card h3{font-size:19px;line-height:1.25}
+@media(hover:hover) and (pointer:fine){
+  .card:hover{transform:translateY(-5px);box-shadow:var(--sh-3),0 0 0 1px var(--v2);border-color:var(--v2)}
+  .card:hover .cover img.cv{transform:scale(1.06)}
+}
+.card .cover img.cv{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.newb{position:absolute;left:12px;top:44px;z-index:2;font:700 11px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:6px;color:#1a0f2e;background:var(--warn);box-shadow:3px 3px 0 rgba(0,0,0,.35)}
+.card .tags span{font-size:12px}
+.card .row{gap:8px}
+
+/* ---------- 5) O'yin sahifasi ---------- */
+.gh .info{padding:clamp(4px,1.2vw,10px) 0}
+.g-hero .g-cover .cover{border-radius:var(--r-lg);box-shadow:var(--sh-3),0 0 0 1px rgba(255,255,255,.08)}
+.g-hero h1{font-size:clamp(34px,5.2vw,60px);line-height:1.02}
+.g-cta .btn.primary{min-height:54px;padding-inline:30px;font-size:17px;border-radius:14px}
+.kv div{border-radius:var(--r-md);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.kv small{text-transform:uppercase;letter-spacing:.08em;font-size:11px}
+.g-chips a{border-radius:999px}
+.blk{position:relative}
+.blk>h2{display:flex;align-items:center;gap:12px;font-size:clamp(22px,2.6vw,30px)}
+.blk>h2::before{content:"";width:10px;height:10px;background:var(--v1);box-shadow:12px 0 0 var(--v3),24px 0 0 var(--v2);margin-right:24px;flex:none}
+.shot{border-radius:var(--r-md);overflow:hidden;transition:transform .25s,box-shadow .25s}
+@media(hover:hover){.shot:hover{transform:translateY(-3px) scale(1.015);box-shadow:var(--sh-2)}}
+@media(max-width:700px){.g-cta .btn.primary{width:100%}}
+
+/* ---------- 6) PixelCore ID (profil kartasi) ---------- */
+.prof>aside.panel{position:relative;overflow:hidden;padding:0 22px 22px;border:0;background:var(--card-bg);box-shadow:var(--sh-2),0 0 0 1px var(--line);border-radius:20px}
+.prof>aside.panel::before{content:"PIXELCORE ID";display:block;margin:0 -22px 22px;padding:10px 22px;font:800 12px Sora,Inter,sans-serif;letter-spacing:.22em;color:#fff;background:linear-gradient(100deg,#7c3aed,#c026d3 55%,#f59e0b);background-size:200% 100%;animation:idsheen 6s linear infinite}
+.prof>aside.panel::after{content:"";position:absolute;right:-26px;top:34px;width:150px;height:150px;opacity:.10;background:url(mascot/pixi.svg) center/contain no-repeat;pointer-events:none;transform:rotate(12deg)}
+@keyframes idsheen{0%{background-position:0 0}100%{background-position:200% 0}}
+.prof .big-av{box-shadow:var(--glow),0 0 0 4px var(--bg)}
+.pn-h{font-size:26px}
+.lvl{height:10px;border-radius:2px;background:var(--surface);border:1px solid var(--line);overflow:hidden}
+.lvl i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--v1) 0 8px,var(--v2) 8px 10px)}
+.ach>div{border-radius:var(--r-md)}
+.ach>div.got{border-color:var(--warn);box-shadow:0 0 0 1px rgba(251,191,36,.25) inset}
+.idsave{margin-top:10px}
+
+/* ---------- 7) Harakatlar 2.0 (reveal, tilt, scroll-chiziq 3.0 da bor — bu yerda yangilari) ---------- */
+@media(prefers-reduced-motion:no-preference){
+  .btn,.pill,.ib,.theme-btn,.chip,.fav{transition:transform .15s cubic-bezier(.2,.7,.2,1),box-shadow .2s,border-color .2s,background .2s}
+  .btn:active,.pill:active,.ib:active,.theme-btn:active,.fav:active{transform:translateY(1px) scale(.97)}
+  .card,.panel,.kv div,.stat{--mx:50%;--my:0%}
+  .card::before,.panel::before{content:none}
+  .spot{position:relative}
+  .spot::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(260px circle at var(--mx) var(--my),rgba(168,85,247,.22),transparent 65%)}
+  .spot:hover::after{opacity:1}
+  .grid>.card.rv.in:nth-child(2){transition-delay:.06s}.grid>.card.rv.in:nth-child(3){transition-delay:.12s}.grid>.card.rv.in:nth-child(4){transition-delay:.18s}
+  .pxl-load{display:inline-grid;grid-template-columns:repeat(3,8px);gap:3px;vertical-align:middle}
+  .pxl-load i{width:8px;height:8px;background:var(--v1);animation:pxb 1s infinite steps(2)}
+  .pxl-load i:nth-child(2){animation-delay:.15s;background:var(--v3)}.pxl-load i:nth-child(3){animation-delay:.3s;background:var(--v2)}
+  @keyframes pxb{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  .count-pop{animation:cpop .5s cubic-bezier(.2,.9,.3,1.4)}
+  @keyframes cpop{from{transform:scale(.8);opacity:.2}to{transform:none;opacity:1}}
+}
+
+/* ---------- 8) Bo'sh holat va xato sahifalari ---------- */
+.empty{position:relative;padding:112px 24px 36px;background:url(mascot/pixi-think.svg) center 22px/76px 76px no-repeat,transparent}
+.empty::before{content:"";position:absolute;left:50%;top:104px;width:56px;height:6px;margin-left:-28px;border-radius:50%;background:rgba(0,0,0,.28);filter:blur(3px)}
+html[data-theme="light"] .empty::before{background:rgba(60,30,120,.18)}
+.mascot-hero{display:block;margin:0 auto 18px;width:128px;height:128px;image-rendering:pixelated}
+@media(prefers-reduced-motion:no-preference){.mascot-hero{animation:mbob 2.4s ease-in-out infinite}@keyframes mbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}}
+
+/* ---------- 9) Admin panel dizayni ---------- */
+body[data-page="admin"] .adm{display:grid;grid-template-columns:240px 1fr;gap:28px;align-items:start}
+body[data-page="admin"] .tabs{top:92px;padding:12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface-2);box-shadow:var(--sh-1)}
+body[data-page="admin"] .tabs button{border-radius:10px;font-size:14.5px}
+body[data-page="admin"] .tabs button.on,body[data-page="admin"] .tabs button[aria-selected="true"]{color:var(--text);background:linear-gradient(135deg,rgba(168,85,247,.3),rgba(124,58,237,.12));border-color:var(--v2);box-shadow:inset 3px 0 0 var(--v1)}
+body[data-page="admin"] .apanel,body[data-page="admin"] .panel{border-radius:var(--r-md);box-shadow:var(--sh-1)}
+body[data-page="admin"] .stat{border-radius:var(--r-md);border:1px solid var(--line);position:relative;overflow:hidden}
+body[data-page="admin"] .stat::after{content:"";position:absolute;right:-18px;top:-18px;width:70px;height:70px;background:url(mascot/pixi.svg) center/contain no-repeat;opacity:.08}
+@media(max-width:900px){body[data-page="admin"] .adm{grid-template-columns:1fr}body[data-page="admin"] .tabs{position:static;flex-direction:row;overflow-x:auto;padding:8px}body[data-page="admin"] .tabs button{white-space:nowrap}}
+
+/* ---------- 10) Mavsumlar (yangilari: palitra; sanalar links.js'da) ---------- */
+html[data-season="hayit"]{--v1:#2dd4bf;--v2:#0f766e;--v3:#5eead4;--m1:#5eead4;--m2:#0f766e;--glow:0 0 28px rgba(45,212,191,.4)}
+html[data-season="hayit"] .season-bar{background:linear-gradient(90deg,rgba(15,118,110,.32),rgba(251,191,36,.14))}
+html[data-season="hayit"] .season-bar i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 70% 40%,transparent 0 6px,#fbbf24 7px)}
+html[data-season="teachers"]{--v1:#fbbf24;--v2:#d97706;--v3:#fcd34d;--m1:#fcd34d;--m2:#d97706;--glow:0 0 28px rgba(251,191,36,.38)}
+html[data-season="teachers"] .season-bar{background:linear-gradient(90deg,rgba(217,119,6,.3),rgba(56,189,248,.12))}
+html[data-season="teachers"] .season-bar i{background:repeating-linear-gradient(90deg,#fbbf24 0 6px,#1a0f2e 6px 8px)}
+html[data-season="women"]{--v1:#f472b6;--v2:#be185d;--v3:#f9a8d4;--m1:#f9a8d4;--m2:#be185d;--glow:0 0 28px rgba(244,114,182,.4)}
+html[data-season="women"] .season-bar{background:linear-gradient(90deg,rgba(190,24,93,.3),rgba(251,191,36,.12))}
+html[data-season="women"] .season-bar i{background:repeating-linear-gradient(90deg,#f472b6 0 8px,#fbbf24 8px 16px)}
+
+/* ---------- 11) Mobil pastki panel ---------- */
+.bnav{display:none}
+@media(max-width:760px){
+  .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:40;padding:6px;border:1px solid var(--line);border-radius:20px;background:var(--nav-bg);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:var(--sh-3)}
+  .bnav a,.bnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border:0;background:none;color:var(--muted);font:600 11px Inter,system-ui,sans-serif;border-radius:14px;cursor:pointer;padding:4px 2px}
+  .bnav svg{width:22px;height:22px}
+  .bnav .on{color:var(--text);background:linear-gradient(180deg,rgba(168,85,247,.28),rgba(168,85,247,.08))}
+  .bnav .on svg{color:var(--v1)}
+  body.has-bnav{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+  body.has-bnav .fx-top,body.has-bnav .cookie{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+  body[data-page="app"].has-bnav .g-mini{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+  body[data-page="admin"] .bnav{display:none}
+}
+
+/* ---------- 12) Brend sahifasi (brand.html) ---------- */
+.bk{display:grid;gap:18px}.bk-sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.bk-sw div{border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:var(--surface)}
+.bk-sw i{display:block;height:64px}.bk-sw b{display:block;padding:8px 10px 0;font-size:14px}.bk-sw code{display:block;padding:0 10px 10px;color:var(--muted);font-size:12.5px}
+.bk-poses{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.bk-poses figure{margin:0;text-align:center;border:1px solid var(--line);border-radius:var(--r-md);padding:14px 8px;background:var(--surface)}
+.bk-poses img{width:88px;height:88px;image-rendering:pixelated}.bk-poses figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.bk-do{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.bk-do li{list-style:none;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
+.bk-do ul{margin:0;padding:0;display:grid;gap:10px}
+.bk-demo{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bk-type h1,.bk-type h2,.bk-type h3{margin:0 0 6px}
+
+/* yuklanish: 3 ta piksel (matn o'zgarmaydi, faqat belgi qo'shiladi) */
+[data-i18n="common.loading"]::before{content:"";display:inline-block;width:8px;height:8px;margin-right:34px;vertical-align:middle;background:var(--v1);box-shadow:12px 0 0 var(--v3),24px 0 0 var(--v2)}
+@media(prefers-reduced-motion:no-preference){[data-i18n="common.loading"]::before{animation:pxl 1s steps(3) infinite}@keyframes pxl{0%{box-shadow:12px 0 0 var(--v3),24px 0 0 var(--v2)}33%{box-shadow:12px -6px 0 var(--v3),24px 0 0 var(--v2)}66%{box-shadow:12px 0 0 var(--v3),24px -6px 0 var(--v2)}100%{box-shadow:12px 0 0 var(--v3),24px 0 0 var(--v2)}}}
+
+/* 404 / oflayn: vertikal o'rtada */
+body[data-page="404"] main,body[data-page="offline"] main{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.bk.page-top{padding-bottom:0}.bk .page-h{margin-bottom:0}
+@media(max-width:380px){.theme-btn{width:40px;height:40px}}

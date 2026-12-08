@@ -21,8 +21,9 @@ function dlButtons(id, g, cls) {
   return gamePlats(g).map(function (p) { return '<a class="btn ' + (cls || "primary sm") + ' dl" data-id="' + esc(id) + '" href="' + esc(safeUrl(L[p[0]])) + '" target="_blank" rel="noopener">↓ ' + p[1] + "</a>"; }).join("");
 }
 function gameCard(id, g) {
-  const st = statusInfo(g.status), d = tr(g, "tagline") || tr(g, "desc");
-  return '<article class="card" data-id="' + id + '"><span class="st ' + st.cls + '">' + esc(st.label) + '</span><button class="fav" data-id="' + id + '" type="button">♡</button>' +
+  const st = statusInfo(g.status), d = tr(g, "tagline") || tr(g, "desc"), age = Date.now() - (ms(g.created) || 0);
+  const isNew = g.created && ms(g.created) > 0 && age >= 0 && age < 14 * 864e5;   // 3.2: oxirgi 14 kunda qo'shilgan o'yin — "Yangi" belgisi
+  return '<article class="card" data-id="' + id + '"><span class="st ' + st.cls + '">' + esc(st.label) + "</span>" + (isNew ? '<span class="newb">' + esc(t("badge.new")) + "</span>" : "") + '<button class="fav" data-id="' + id + '" type="button">♡</button>' +
     '<a class="cover" href="app.html?id=' + id + '" aria-label="' + esc(g.title) + '">' + coverHtml(g) + '</a><div class="body"><h3><a href="app.html?id=' + id + '">' + esc(g.title) + "</a></h3><p>" + esc(d) + "</p>" +
     '<div class="tags">' + gGenres(g).slice(0, 2).map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("") + gamePlats(g).map(function (p) { return "<span>" + p[1] + "</span>"; }).join("") + (g.version ? "<span>" + esc(g.version) + "</span>" : "") + "</div>" +
     '<div class="row">' + dlButtons(id, g) + '<a class="btn sm" href="app.html?id=' + id + '">' + esc(t("common.details")) + "</a></div></div></article>";
