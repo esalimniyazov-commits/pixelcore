@@ -44,7 +44,7 @@ const st = fs.readdirSync(path.join(__dirname, "..", "stickers")).filter((f) => 
 ok(st.length === 12, "12 ta stiker");
 st.forEach((f) => { const b = fs.readFileSync(path.join(__dirname, "..", "stickers", f)); const w = b.readUInt32BE(16), h = b.readUInt32BE(20); ok(w === 512 && h === 512 && b.length < 512 * 1024 && b[25] === 6, "stiker " + f + ": 512x512, RGBA (shaffof), < 512 KB"); });
 // 6) SW va sitemap
-const sw = R("sw.js"); ["style32.css", "js/theme.js", "js/v32.js", "brand.html", "mascot/pixi.svg"].forEach((u) => ok(sw.includes('"' + u + '"'), "sw SHELL: " + u)); ok(sw.includes("pc-v3.2.0"), "sw versiyasi 3.2.0");
+const sw = R("sw.js"); ["style32.css", "js/theme.js", "js/v32.js", "brand.html", "mascot/pixi.svg"].forEach((u) => ok(sw.includes('"' + u + '"'), "sw SHELL: " + u)); ok(/pc-v3\.[23]\.0/.test(sw), "sw versiyasi 3.x");
 ok(R("api/sitemap.js").includes("brand.html"), "sitemap: brand.html");
 // 7) CSS: asosiy bo'limlar va xavfsizlik
 const css = R("style32.css"); ["html[data-theme=\"light\"]", ".bnav", "prefers-reduced-motion:no-preference", ".prof>aside.panel::before", "html[data-season=\"hayit\"]"].forEach((k) => ok(css.includes(k), "style32.css: " + k));

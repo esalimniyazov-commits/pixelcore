@@ -22,7 +22,7 @@ function sim(fs, now) {
   const fetchFn = async (u, o) => { const m = /\/(\w+)$/.exec(u)[1], body = JSON.parse(o.body); calls.push([m, body]); const r = hook ? hook(m, body) : null; return Object.assign({ ok: true, status: 200 }, r); };
   return {
     calls, onCall(h) { hook = h; },
-    async send(body, env) { calls.length = 0; const res = mkRes(); await bot.handler({ method: "POST", headers: HDR, body }, res, { env: env || ENV, fetch: fetchFn, fs, now: () => now || 1700000000000, sleep: async () => {} }); return res; },
+    async send(body, env) { calls.length = 0; const res = mkRes(); await bot.handler({ method: "POST", headers: HDR, body }, res, { env: env || ENV, fetch: fetchFn, fs, rate: new Map(), now: () => now || 1700000000000, sleep: async () => {} }); return res; },
     to(chat) { return calls.filter((c) => c[0] === "sendMessage" && String(c[1].chat_id) === String(chat)); },
     last(m) { return calls.filter((c) => c[0] === m).pop(); },
   };

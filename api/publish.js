@@ -4,6 +4,7 @@
    O'yin: holat yoki versiya o'zgarsa -> kanalga post + kuzatuvchilarga Telegram xabari. Yangilik: yangi bo'lsa -> kanalga post.
    Sirlar (Vercel env): TELEGRAM_BOT_TOKEN, FIREBASE_SERVICE_ACCOUNT; ixtiyoriy: TELEGRAM_CHANNEL_ID (@kanal yoki -100...). */
 const fsMod = require("./_fs.js");
+const Notes = require("./_notes.js");
 const SITE = "https://pixelcore-delta.vercel.app";
 const hits = new Map();
 const esc = (x) => String(x == null ? "" : x).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
@@ -12,7 +13,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const STATUS = { "Chiqarilgan": "✅ Chiqdi", "Ishlab chiqilmoqda": "🛠 Ishlab chiqilmoqda", "Tez orada": "⏳ Tez orada" };
 
 function gameText(d, id, release) {
-  return (release ? "🎮 <b>" : "🔔 <b>") + esc(cut(d.title, 80)) + "</b>" + (d.version ? " " + esc(cut(d.version, 20)) : "") + "\n" + (STATUS[d.status] || "") + "\n\n" + esc(cut(d.tagline || d.desc, 240)) + "\n\n" + SITE + "/app.html?id=" + encodeURIComponent(id);
+  // 3.3: o'yin YANGILANGANDA (release=false) changelog'ning eng yangi yozuvi ham xabarga qo'shiladi
+  const n = release ? null : Notes.latest(d.changelog, 5);
+  return (release ? "🎮 <b>" : "🔔 <b>") + esc(cut(d.title, 80)) + "</b>" + (d.version ? " " + esc(cut(d.version, 20)) : "") + "\n" + (STATUS[d.status] || "") + "\n\n" + esc(cut(d.tagline || d.desc, 240)) +
+    (n ? "\n\n<b>Yangi" + (n.ver ? " (v" + esc(n.ver) + ")" : "") + ":</b>\n" + n.items.map((x) => "• " + esc(x)).join("\n") : "") + "\n\n" + SITE + "/app.html?id=" + encodeURIComponent(id);
 }
 function newsText(d, id) { return "📰 <b>" + esc(cut(d.title, 100)) + "</b>\n\n" + esc(cut(d.text, 300)) + "\n\n" + SITE + "/article.html?id=" + encodeURIComponent(id); }
 
@@ -68,6 +72,22 @@ async function handler(req, res, deps) {
         const docs = await fs.list(kind === "game" ? "games" : "news", 300);
         for (const d of docs) if (d.publishAt === today) out.push([kind, d._id || d.id, (await run({ env, fs, now, call: mkCall, nap, deps }, kind, d._id || d.id, true)).body]);
       }
+      // 3.3: chiqish sanasi (releaseDate) bugun bo'lgan, hali chiqmagan o'yin — kuzatuvchilarga (Telegram bilan kirganlarga) eslatma, bir marta
+      let reminded = 0;
+      try {
+        for (const d of await fs.list("games", 300)) {
+          const gid = d._id || d.id;
+          if (!d.title || d.releaseDate !== today || d.status === "Chiqarilgan" || !gid) continue;
+          const mk = await fs.get("published", "rel_" + gid); if (mk && mk.sig === today) continue;
+          await fs.patch("published", "rel_" + gid, { sig: today, at: new Date(now) });
+          const ids = Array.from(new Set((await fs.where("follows", "gameId", gid, 400)).map((x) => x.uid).filter((u) => /^tg_\d+$/.test(u || "")).map((u) => Number(u.slice(3)))));
+          const txt = "⏰ <b>Bugun chiqadi!</b>\n🎮 <b>" + esc(cut(d.title, 80)) + "</b>\n\n" + esc(cut(d.tagline || d.desc, 240)) + "\n\n" + SITE + "/app.html?id=" + encodeURIComponent(gid);
+          for (let i = 0; i < ids.length; i += 20) {
+            const rs = await Promise.all(ids.slice(i, i + 20).map((c) => mkCall(c, txt).catch(() => false)));
+            reminded += rs.filter(Boolean).length; if (i + 20 < ids.length) await nap(1000);
+          }
+        }
+      } catch (e) { console.error("publish-remind", e && e.message); }
       // 3.1: bot sog'ligi — webhook ulanmagan yoki oxirgi 25 soatda xato bo'lsa adminga xabar (kuniga bir marta, cron bilan)
       let health = "skip";
       if (env.TELEGRAM_ADMIN_ID) {
@@ -80,7 +100,7 @@ async function handler(req, res, deps) {
           }
         } catch (e) { health = "fail"; }
       }
-      return res.status(200).json({ ok: true, day: today, done: out.length, health: health });
+      return res.status(200).json({ ok: true, day: today, done: out.length, reminded: reminded, health: health });
     } catch (e) { console.error("publish-cron", e && e.message); return res.status(502).json({ ok: false }); }
   }
   if (req.method !== "POST") return res.status(405).json({ ok: false });

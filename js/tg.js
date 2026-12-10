@@ -39,7 +39,7 @@ const TG = (function () {
   api.startParam = SP_OK.test(sp) ? sp : "";
 
   /* start_param -> sayt ichidagi sahifa. Noma'lum yoki noto'g'ri qiymat -> null (hech narsa qilinmaydi). */
-  const PAGES_OK = { games: "games.html", news: "news.html", services: "services.html", about: "about.html", contact: "contact.html", ideas: "ideas.html", status: "status.html", bot: "bot.html", profile: "profile.html" };
+  const PAGES_OK = { games: "games.html", news: "news.html", services: "services.html", about: "about.html", contact: "contact.html", ideas: "ideas.html", status: "status.html", bot: "bot.html", profile: "profile.html", achievements: "achievements.html" };
   api.routeFor = function (param) {
     if (typeof param !== "string" || !SP_OK.test(param)) return null;
     const m = /^(game|news)_([A-Za-z0-9_-]{1,64})$/.exec(param);

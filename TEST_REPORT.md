@@ -348,3 +348,12 @@ Tekshirilmagan (haqiqiy Telegram kerak): `js/v3.js`/`js/v3-pages.js` dagi profil
 | ID karta PNG yuklash (haqiqiy brauzerda bosilib, fayl ko'rildi) | ✅ |
 ⚠️ `tests/e2e.js` va boshqa Node-Playwright testlari bu muhitda ishga tushmadi (Node'da `playwright` moduli yo'q). Dizayn qatlami qo'shimcha bo'lgani uchun xavf past, lekin yuklashdan oldin o'zingizda `node tests/e2e.js` ni yurgizing.
 ⚠️ Haqiqiy Telegram ichida (Mini App yorug' mavzusi, pastki panel) va Safari/Firefox'da ko'rinish tekshirilmagan.
+
+## 3.3 (2026-12-08)
+| Tekshiruv | Natija |
+|---|---|
+| `node tests/v33.test.js` (notes, bot: takror/spam//admin//download, publish: changelog va chiqish eslatmasi, `_fs` xaritalar, sanoq, versiyalar tarixi, nishonlar, sahifa ulanishlari) | ✅ 104/104 |
+| `v32, v31, bot, notify, fs, v3-server, v3, gamepage, fx, newyear, business, sitemap, share` | ✅ o'tdi |
+| Python Playwright + soxta Firebase: 20 sahifa (to'q/kirgan foydalanuvchi va yorug'/telefon) — JS xatosi yo'q | ✅ |
+| Skrinshot ko'rigi: Biz haqimizda, Aloqa, sanoqli o'yin sahifasi, nishonlar sahifasi | ✅ |
+⚠️ Node-Playwright testlari (`tests/e2e.js` va b.) bu muhitda yurmadi; yuklashdan oldin o'zingizda yurgizing. Xizmatlar sahifasining yangi ko'rinishi va tarix "Oldingi versiyalar" qismi rasmda emas, faqat kod testida tekshirilgan. Haqiqiy Telegram'da /admin, /download va eslatma jonli sinalmagan.

@@ -18,6 +18,8 @@ function fromValue(v) {
   if ("doubleValue" in v) return v.doubleValue;
   if ("booleanValue" in v) return v.booleanValue;
   if ("timestampValue" in v) return v.timestampValue;
+  if ("mapValue" in v) { const o = {}; Object.keys(v.mapValue.fields || {}).forEach((k) => { o[k] = fromValue(v.mapValue.fields[k]); }); return o; }   // 3.3: games.links kabi xaritalar
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(fromValue);
   return null;
 }
 function fromDoc(d) { const o = {}; Object.keys((d && d.fields) || {}).forEach((k) => { o[k] = fromValue(d.fields[k]); }); return o; }

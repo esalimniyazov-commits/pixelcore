@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 3.3.0 — 2026-12-08 (tanlangan 7 ta imkoniyat)
+- **Biz haqimizda / Xizmatlar / Aloqa** alohida yangilandi: maskotli sarlavha; "Biz haqimizda"da raqamlangan kartalar, press-kit yonida brend qo'llanmasi havolasi; xizmatlarda maskotli AI-banner, sayqallangan kartalar va chaqiruv bloki; aloqada Telegram/Instagram/YouTube/yordam ikonkalari, rangli forma yuqori chizig'i, ochiladigan FAQ. Matnlar o'zgarmagan (mavjud tarjimalar).
+- **Bot: takroriy update va spamdan himoya:** `update_id` bo'yicha takror e'tiborsiz (`tg_users/<id>.recent`, oxirgi 8 ta — yozuv o'smaydi); 10 soniyada 8 tadan ko'p update'ga javob berilmaydi, birinchi marta "sekinroq" ogohlantiriladi, admin cheklanmaydi.
+- **Bot: `/admin` paneli** (faqat admin): statistika (obunachilar va mavzular, bot foydalanuvchilari, buyurtmalar 24 soat/7 kun), oxirgi 5 buyurtma (Toshkent vaqti), bot holati, menyuni o'rnatish, e'lon yo'riqnomasi. `/setup` va `/health` shu funksiyalardan foydalanadi.
+- **Bot: `/download`:** chiqqan o'yinlar → platforma bo'yicha rasmiy (faqat https) havolalar, "Nima yangi" (changelog'ning eng yangi yozuvi), o'yin sahifasi tugmasi. Havolalar admin paneldagi o'yin `links` maydonidan.
+- **Yangilanishlar tarixi:** o'yin yangilanganda kuzatuvchilarga xabarda changelog'ning eng yangi yozuvi ham chiqadi (`api/_notes.js`, brauzer parseri bilan bir xil qoida); o'yin sahifasida eng yangi 3 versiya ochiq, qolganlari "Oldingi versiyalar" ichida.
+- **Chiqishga sanoq va eslatma:** hali chiqmagan o'yinda `releaseDate` bo'lsa sahifada kun/soat/daqiqa/soniya sanog'i (Toshkent yarim kechasi, hamma uchun bir xil). Chiqish kuni cron kuzatuvchilarga (Telegram bilan kirganlarga) bir marta "Bugun chiqadi!" yuboradi.
+- **Nishonlar sahifasi** (`achievements.html`): barcha nishonlar, progress, Hammasi/Olingan/Olinmagan; Mini App'da do'st taklifi nishonlari ham. Profildan "Barcha nishonlar" havolasi.
+- `api/_fs.js`: Firestore xarita va massiv qiymatlari o'qiladi (`games.links`). SW `pc-v3.3.0`.
+
 ## 3.2.0 — 2026-12-07 (Dizayn yangilanishi: sayt va bot)
 Faqat ko'rinish: ishlash tartibi, ma'lumotlar bazasi va qoidalar o'zgarmagan. Yangi qatlam `style32.css` (eski `style.css` tegilmagan), `js/theme.js` (sahifa chizilishidan oldin), `js/v32.js`.
 - **Yagona dizayn tili:** dizayn tokenlari (`style32.css` boshida) va **brend qo'llanmasi** `brand.html` (rang namunalari haqiqiy CSS'dan olinadi, shriftlar, tugmalar, maskot, stikerlar, qoidalar).

@@ -226,11 +226,20 @@ function gameCta(id, g) {
 }
 function changelogHtml(entries, cur) {
   const norm = function (v) { return String(v || "").replace(/^v/i, "").trim(); };
-  return '<div class="tl">' + entries.map(function (e, i) {
+  const one = function (e, i) {
     const isCur = i === 0 && !!e.ver && norm(cur) === e.ver;
     return '<article class="tl-i"><span class="tl-dot" aria-hidden="true"></span>' + (e.ver || isCur ? "<header>" + (e.ver ? '<b class="tl-v">v' + esc(e.ver) + "</b>" : "") + (isCur ? '<span class="tl-new">' + esc(t("game.latest")) + "</span>" : "") + "</header>" : "") +
       (e.items.length ? "<ul>" + e.items.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") + "</article>";
-  }).join("") + "</div>";
+  };
+  // 3.3: eng yangi 3 versiya ochiq; qolganlari yig'ilgan (uzun tarix sahifani cho'zib yubormasin)
+  const head = entries.slice(0, 3).map(one).join(""), rest = entries.slice(3);
+  return '<div class="tl">' + head + (rest.length ? '<details class="tl-more"><summary>' + esc(t("game.logMore", { n: rest.length })) + "</summary>" + rest.map(function (e, i) { return one(e, i + 3); }).join("") + "</details>" : "") + "</div>";
+}
+// 3.3: chiqishga sanoq (faqat hali chiqmagan o'yin va kelajakdagi sana). Sekundlarni js/v32.js yuritadi.
+function cdBlock(g) {
+  if (statusInfo(g.status).k === "rel" || !/^\d{4}-\d{2}-\d{2}$/.test(g.releaseDate || "")) return "";
+  const u = function (k, key) { return "<div><b data-u=\"" + k + "\">--</b><i>" + esc(t(key)) + "</i></div>"; };
+  return '<div class="g-cd" id="gCd" data-date="' + esc(g.releaseDate) + '" role="timer" aria-label="' + esc(t("game.cd")) + '" hidden><small id="gCdT">' + esc(t("game.cd")) + '</small><div class="cd-row">' + u("d", "ny.d") + u("h", "ny.h") + u("m", "ny.m") + u("s", "ny.s") + '</div><p class="muted" id="gCdH">' + esc(t("game.cdHint")) + "</p></div>";
 }
 PAGES.app = async function () {
   const gid = new URLSearchParams(location.search).get("id"), box = $("app");
@@ -264,7 +273,7 @@ PAGES.app = async function () {
     '<div class="gh"><div class="g-cover"><div class="cover">' + (g.cover ? '<img class="cv" src="' + esc(safeUrl(g.cover)) + '" alt="' + esc(g.title) + '">' : '<span class="ph">' + esc(initials(g.title)) + "</span>") + '</div><span class="g-icon">' + iconHtml + "</span></div>" +
     '<div class="info"><div class="tags"><span>' + esc(st.label) + "</span>" + gGenres(g).map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("") + "</div>" +
     "<h1>" + esc(g.title) + "</h1>" + (tr(g, "tagline") ? '<p class="lead" style="margin:0">' + esc(tr(g, "tagline")) + "</p>" : "") + '<a class="g-rate" id="gRate" href="#revBox" hidden></a>' +
-    '<div class="g-cta" id="gCta">' + cta.main + '<div class="dls">' + cta.rest + '<button class="btn" id="share" type="button">' + esc(t("common.share")) + '</button><button class="fav" id="favBtn" data-id="' + esc(gid) + '" type="button" style="position:static">♡</button></div>' + cta.hint + "</div>" +
+    cdBlock(g) + '<div class="g-cta" id="gCta">' + cta.main + '<div class="dls">' + cta.rest + '<button class="btn" id="share" type="button">' + esc(t("common.share")) + '</button><button class="fav" id="favBtn" data-id="' + esc(gid) + '" type="button" style="position:static">♡</button></div>' + cta.hint + "</div>" +
     '<div class="kv"><div><small>' + esc(t("game.version")) + "</small><b>" + esc(g.version || "—") + "</b></div><div><small>" + esc(t("game.updated")) + "</small><b>" + esc(dateStr(ut) || "—") + "</b></div><div><small>" + esc(t("game.platforms")) + "</small><b>" + (pl.map(function (p) { return p[1]; }).join(", ") || "—") + "</b></div><div><small>" + esc(t("stat.downloads")) + '</small><b id="dlc">' + (g.downloads || 0).toLocaleString() + '</b></div><div><small>' + esc(t("game.rating")) + '</small><b id="avg">—</b></div><div><small>' + esc(t("game.release")) + "</small><b>" + esc(g.releaseDate || "—") + "</b></div></div>" +
     '<a class="more" href="contact.html?type=bug&game=' + encodeURIComponent(gid) + '#feedback">' + esc(t("game.report")) + "</a></div></div></section>" +
     '<nav class="g-nav" id="gNav" aria-label="' + esc(t("game.nav")) + '"><div class="g-navin"><div class="g-chips" id="gChips">' + secs.map(function (x) { return '<a href="#' + x[0] + '" data-s="' + x[0] + '">' + esc(t(x[1])) + "</a>"; }).join("") + "</div>" +
@@ -491,6 +500,39 @@ const ACH = [
   ["streak7", function (s) { return s.best >= 7; }], ["streak30", function (s) { return s.best >= 30; }], ["lib5", function (s) { return s.lib >= 5; }], ["idea1", function (s) { return s.ideas >= 1; }],
 ];
 function levelOf(xp) { const L = 1 + Math.floor(Math.sqrt(xp / 8)); return { L: L, cur: 8 * (L - 1) * (L - 1), next: 8 * L * L }; }
+/* ---------- 3.3: Nishonlar sahifasi ---------- */
+// nishon -> [statistika kaliti, maqsad]. Mantiq ACH bilan bir xil (profil sahifasi shu ro'yxatdan foydalanadi); bu yerda faqat progress ko'rsatish uchun.
+const ACH_GOAL = { fav1: ["favs", 1], fav5: ["favs", 5], rev1: ["reviews", 1], rev5: ["reviews", 5], cm1: ["comments", 1], rep1: ["reports", 1], streak7: ["best", 7], streak30: ["best", 30], lib5: ["lib", 5], idea1: ["ideas", 1] };
+PAGES.achievements = function () {
+  onUser(async function (u) {
+    const box = $("achBox");
+    if (!u) { box.innerHTML = '<div class="panel"><p>' + esc(t("prof.need")) + '</p><button class="btn primary" id="pl" type="button">' + esc(t("auth.login")) + "</button></div>"; $("pl").onclick = openAuth; return; }
+    const q = function (col) { return db.collection(col).where("uid", "==", u.uid).get().then(function (s) { return s.size; }); };
+    let r; try { r = await Promise.all([q("reviews"), q("comments"), q("feedback"), q("ideas")]); } catch (x) { box.innerHTML = '<p class="err">' + esc(t("common.error") + ": " + (x.code || x.message)) + "</p>"; return; }
+    const stats = { favs: favs.length, reviews: r[0], comments: r[1], reports: r[2], ideas: r[3], verified: u.emailVerified || V3.isTgUser(), best: (PROFILE && PROFILE.best) || 0, lib: Object.keys((PROFILE && PROFILE.lib) || {}).length };
+    const list = ACH.map(function (a) { const g = ACH_GOAL[a[0]], got = !!a[1](stats); return { id: a[0], got: got, title: t("ach." + a[0]), d: t("ach." + a[0] + ".d"), cur: g ? Math.min(stats[g[0]], g[1]) : (got ? 1 : 0), goal: g ? g[1] : 1 }; });
+    // Do'st taklifi nishonlari: son faqat Mini App ichida, imzolangan so'rov bilan olinadi (api/tg-prefs)
+    let refs = null;
+    if (typeof TG !== "undefined" && TG.active && window.Telegram && Telegram.WebApp && Telegram.WebApp.initData && V3.isTgUser()) {
+      try { const j = await fetch("/api/tg-prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData: Telegram.WebApp.initData, action: "get" }) }).then(function (x) { return x.json(); }); if (j && j.ok) refs = j.refs || 0; } catch (e) {}
+    }
+    if (refs !== null) [[1, "v31.b1"], [5, "v31.b5"], [10, "v31.b10"]].forEach(function (x) { list.push({ id: "ref" + x[0], got: refs >= x[0], title: t(x[1]), d: t("ach.refD"), cur: Math.min(refs, x[0]), goal: x[0] }); });
+    const got = list.filter(function (a) { return a.got; }).length;
+    const card = function (a) {
+      const pct = Math.round(a.cur / a.goal * 100);
+      return '<article class="ach-card' + (a.got ? " got" : "") + '" data-got="' + (a.got ? 1 : 0) + '"><span class="ach-ic" aria-hidden="true">' + (a.got ? "★" : "☆") + "</span><div><b>" + esc(a.title) + "</b><p>" + esc(a.d) + '</p><div class="ach-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + a.goal + '" aria-valuenow="' + a.cur + '"><i style="width:' + pct + '%"></i></div><small>' + esc(a.got ? t("ach.done") : t("ach.progress", { a: a.cur, b: a.goal })) + "</small></div></article>";
+    };
+    box.innerHTML = '<section class="panel ach-sum"><div><b class="ach-big">' + got + " / " + list.length + "</b><span class=\"muted\">" + esc(t("ach.count")) + '</span></div><div class="ach-bar big" role="progressbar" aria-valuemin="0" aria-valuemax="' + list.length + '" aria-valuenow="' + got + '"><i style="width:' + Math.round(got / list.length * 100) + '%"></i></div></section>' +
+      '<div class="chips" id="achTabs" role="tablist"><button type="button" class="on" data-f="">' + esc(t("ach.f.all")) + '</button><button type="button" data-f="1">' + esc(t("ach.f.got")) + '</button><button type="button" data-f="0">' + esc(t("ach.f.todo")) + '</button></div>' +
+      '<div class="ach-grid" id="achGrid">' + list.map(card).join("") + "</div>" + (refs === null ? '<p class="muted ach-note">' + esc(t("ach.refNote")) + "</p>" : "");
+    $("achTabs").addEventListener("click", function (e) {
+      const b = e.target.closest("button"); if (!b) return;
+      qsa("#achTabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      qsa("#achGrid .ach-card").forEach(function (c) { c.hidden = b.dataset.f !== "" && c.dataset.got !== b.dataset.f; });
+    });
+  });
+};
+
 PAGES.profile = function () {
   onUser(async function (u) {
     const box = $("prof");
@@ -509,7 +551,7 @@ PAGES.profile = function () {
     box.innerHTML = '<aside class="panel"><div id="pav"></div><h1 id="pn" class="pn-h"></h1><p class="muted" style="margin:0 0 4px">' + esc(u.email || 'Telegram') + '</p><p style="margin:0 0 12px">' + (u.emailVerified ? '<span class="ok">✓ ' + esc(t("prof.verified")) + "</span>" : '<span class="muted">' + esc(t("prof.unverified")) + ' </span><button class="link-btn" id="resend" type="button">' + esc(t("prof.resend")) + "</button>") + "</p>" +
       "<b>" + esc(t("prof.level")) + " " + lv.L + '</b> <span class="muted">· ' + xp + " / " + lv.next + ' XP</span><div class="lvl"><i style="width:' + pct + '%"></i></div><p class="muted" style="font-size:14px">' + esc(t("prof.since")) + ": " + esc(dateStr(PROFILE && PROFILE.created) || "—") + '</p><div class="row"><button class="btn sm" id="plogout" type="button">' + esc(t("auth.logout")) + '</button><button class="btn sm danger" id="pdel" type="button">' + esc(t("prof.delete")) + "</button></div></aside>" +
       '<div><section class="panel"><h2>' + esc(t("prof.edit")) + '</h2><form id="pf" class="stack"><label class="lab" for="pu">' + esc(t("auth.username")) + '</label><input class="field" id="pu" maxlength="20" required><span class="lab">' + esc(t("prof.avatar")) + '</span><div class="avs" id="avs"></div><p class="err" id="pm"></p><button class="btn primary sm">' + esc(t("common.save")) + "</button></form></section>" +
-      '<section class="panel" style="margin-top:18px"><h2>' + esc(t("prof.ach")) + '</h2><div class="ach">' + ACH.map(function (a) { const got = a[1](stats); return '<div class="' + (got ? "got" : "") + '"><b>' + (got ? "★ " : "☆ ") + esc(t("ach." + a[0])) + "</b><span>" + esc(t("ach." + a[0] + ".d")) + "</span></div>"; }).join("") + "</div></section>" +
+      '<section class="panel" style="margin-top:18px"><h2>' + esc(t("prof.ach")) + '</h2><a class="more ach-all" href="achievements.html">' + esc(t("ach.all")) + '</a><div class="ach">' + ACH.map(function (a) { const got = a[1](stats); return '<div class="' + (got ? "got" : "") + '"><b>' + (got ? "★ " : "☆ ") + esc(t("ach." + a[0])) + "</b><span>" + esc(t("ach." + a[0] + ".d")) + "</span></div>"; }).join("") + "</div></section>" +
       '<section class="panel" style="margin-top:18px"><h2>' + esc(t("prof.favs")) + '</h2><div class="grid" id="pfavs"></div></section>' +
       '<section class="panel" style="margin-top:18px"><h2>' + esc(t("prof.history")) + '</h2><ul class="hist">' + (hist.map(function (h) { return "<li><time>" + esc(dateStr(h.t)) + "</time>" + esc(h.s) + "</li>"; }).join("") || "<li class='muted'>" + esc(t("prof.nohist")) + "</li>") + "</ul></section></div>";
     const fg = games.filter(function (o) { return favs.indexOf(o.id) >= 0; });

@@ -373,7 +373,7 @@ function initPromo() {
 }
 
 /* ---------- Ishga tushirish ---------- */
-const META = { home: 1, games: 1, news: 1, services: 1, about: 1, contact: 1, profile: 1, admin: 1, ideas: 1, status: 1, bot: 1, brand: 1 };
+const META = { home: 1, games: 1, news: 1, services: 1, about: 1, contact: 1, profile: 1, admin: 1, ideas: 1, status: 1, bot: 1, brand: 1, achievements: 1 };
 function boot() {
   applyI18n(document);
   buildLayout(); applyI18n(document);

@@ -210,3 +210,11 @@ Vercel serverless arxitekturasi sababli xotiradagi queue ishlatilmaydi; mijoz, s
 5. Tekshiring: `/health` (webhook), `/lang`, `/games`, `/settings`, `/invite`; boshqa chatda `@pixelcorestudio_bot` yozib o'yin kartasini ko'ring.
 6. Mini App'da (haqiqiy Telegram, telefon): profil → "Telegram va bot" (xabarlarni yoqish, taklif havolasi), o'yin sahifasida ikkinchi tugma va "Hikoyaga".
 **Cheklovlar (halol):** bot yangi o'yin/yangilik xabarini faqat botni ochgan yoki yozish ruxsatini bergan foydalanuvchiga yubora oladi; bloklagan obunachilar avtomatik o'chiriladi. Hikoyaga ulashish va bosh ekranga qo'shish faqat yangi Telegram versiyalarida (7.8+ / 8.0+) ishlaydi — eskisida tugma ko'rinmaydi. Taklif sanog'i faqat yangi foydalanuvchi Mini App'ga birinchi marta kirganda yoziladi.
+
+
+# 3.3 — ishga tushirish
+1. Vercel'ga yuklang (yangi: `api/_notes.js`, `achievements.html`). Yangi env va qoidalar kerak emas.
+2. Botga admin akkauntingizdan **`/setup`** yozing — `/` menyusiga `/download` qo'shiladi (yoki `/admin` → "Menyuni o'rnatish"). `/admin` yozib panelni sinab ko'ring.
+3. `/download` ishlashi uchun admin paneldagi o'yinda yuklab olish havolalari (Android/Windows/macOS) `https://` bilan to'ldirilgan va holat "Chiqarilgan" bo'lishi kerak.
+4. Sanoq uchun admin panelda hali chiqmagan o'yinga **"Chiqish sanasi"** kiriting. Chiqish kunida cron (har kuni) kuzatuvchilarga eslatma yuboradi.
+**Cheklovlar (halol):** takrorlanishdan himoya "eng yaxshi urinish" — bir vaqtda kelgan ikki bir xil update ikkalasi ham o'qib ulgurishi mumkin (juda kam). Spam cheklovi har bir server nusxasi (instance) ichida ishlaydi, shuning uchun Vercel bir nechta nusxa ishlatsa umumiy chegara biroz yumshoqroq bo'ladi. Bot orqali yuklab olish sayt hisoblagichiga (`Yuklab olish` soni) qo'shilmaydi. Eslatma faqat Telegram bilan kirgan kuzatuvchilarga boradi.

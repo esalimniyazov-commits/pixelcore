@@ -92,10 +92,33 @@
       im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(s));
     });
   }
+  // ---- 3.3: chiqishga sanoq (o'yin sahifasi). Sana "YYYY-MM-DD" — Toshkent kuni boshlanishi (UTC+5) deb olinadi, hamma uchun bir xil vaqt.
+  function cdParts(date, nowMs) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || ""); if (!m) return null;
+    var target = Date.UTC(+m[1], +m[2] - 1, +m[3]) - 5 * 3600000, diff = target - nowMs;
+    if (diff <= 0) return { over: true, today: nowMs - target < 86400000 };
+    var sec = Math.floor(diff / 1000);
+    return { over: false, d: Math.floor(sec / 86400), h: Math.floor(sec % 86400 / 3600), m: Math.floor(sec % 3600 / 60), s: sec % 60 };
+  }
+  window.PCCd = { parts: cdParts };
+  function countdown() {
+    var el = $("gCd"); if (!el || el.dataset.on) return; el.dataset.on = "1";
+    var set = function (k, v) { var b = el.querySelector('[data-u="' + k + '"]'); if (b) { var t2 = k === "d" ? String(v) : ("0" + v).slice(-2); if (b.textContent !== t2) b.textContent = t2; } };
+    var tick = function () {
+      var p = cdParts(el.dataset.date, Date.now());
+      if (!p || (p.over && !p.today)) { el.hidden = true; return false; }
+      el.hidden = false;
+      if (p.over) { var T = $("gCdT"); if (T) T.textContent = tt("game.cdToday", "Releases today!"); el.classList.add("today"); el.querySelector(".cd-row").hidden = true; return false; }
+      set("d", p.d); set("h", p.h); set("m", p.m); set("s", p.s); return true;
+    };
+    if (!tick()) return;
+    var iv = setInterval(function () { if (!tick()) clearInterval(iv); }, 1000);
+  }
   function init() {
     var tries = 0;
     (function wait() { var a = themeBtn(), b = bottomNav(); if ((!a || !b) && ++tries < 40) setTimeout(wait, 100); })();
     spotlight(); paintTg();
+    if (document.body.dataset.page === "app") { var n2 = 0, iv2 = setInterval(function () { countdown(); if ($("gCd") || ++n2 > 40) clearInterval(iv2); }, 250); }
     if (document.body.dataset.page === "profile") { var n = 0, iv = setInterval(function () { idCard(); if (++n > 60) clearInterval(iv); }, 500); }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

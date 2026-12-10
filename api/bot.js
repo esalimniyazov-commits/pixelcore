@@ -5,6 +5,7 @@ const crypto = require("crypto");
 const fsMod = require("./_fs.js");
 const businessMod = require("./business.js");
 const L = require("./_botlang.js");
+const Notes = require("./_notes.js");
 const SITE = "https://pixelcore-delta.vercel.app";
 const BOT = "pixelcorestudio_bot", APP = "site";   // links.js dagi TG_APP bilan bir xil bo'lishi kerak (testda tekshiriladi)
 const ADMIN = "https://t.me/esalimniyazov";
@@ -73,10 +74,36 @@ const isAdmin = function (env, id) { return !!env.TELEGRAM_ADMIN_ID && String(id
 const nameOf = function (u) { return [u.first_name, u.last_name].filter(Boolean).join(" ") || "—"; };
 const hasGet = function (ctx) { return ctx.fs.configured && typeof ctx.fs.get === "function"; };
 
+// tg_users/<chatId>: til (/lang), oxirgi update_id'lar (takrorlanishdan himoya). Bir so'rovda bir marta o'qiladi.
+async function loadUser(ctx, chat) {
+  if (ctx._udoc !== undefined) return ctx._udoc;
+  let d = null; if (hasGet(ctx)) { try { d = await ctx.fs.get("tg_users", String(chat)); } catch (e) {} }
+  return (ctx._udoc = d);
+}
 // Til: foydalanuvchi /lang bilan tanlagani (tg_users) ustun, aks holda Telegram tili (uz/ru/en), aks holda o'zbekcha.
 async function userLang(ctx, from, chat) {
-  if (hasGet(ctx)) { try { const d = await ctx.fs.get("tg_users", String(chat)); if (d && L.LANGS.indexOf(d.lang) >= 0) return d.lang; } catch (e) {} }
+  const d = await loadUser(ctx, chat);
+  if (d && L.LANGS.indexOf(d.lang) >= 0) return d.lang;
   return L.pickLang(from && from.language_code);
+}
+// 3.3: (1) takroriy update — Telegram bir xil update'ni qayta yuborsa ikki marta bajarilmaydi (oxirgi 8 ta update_id saqlanadi);
+//      (2) spam — 10 soniyada 8 tadan ko'p update'ga javob berilmaydi (admin cheklanmaydi). Cheklov server nusxasi (instance) doirasida ishlaydi.
+const RATE = new Map();
+async function gate(update, ctx, chat, from) {
+  const uid = update && update.update_id, admin = isAdmin(ctx.env, from && from.id);
+  if (Number.isInteger(uid) && hasGet(ctx)) {
+    const d = await loadUser(ctx, chat), recent = String((d && d.recent) || "").split(",").filter(Boolean);
+    if (recent.indexOf(String(uid)) >= 0) return { drop: true, why: "dup" };
+    recent.push(String(uid)); const keep = recent.slice(-8).join(",");
+    try { await ctx.fs.patch("tg_users", String(chat), { chatId: chat, recent: keep }); } catch (e) {}
+    if (d) d.recent = keep; else ctx._udoc = { recent: keep };
+  }
+  if (!admin) {
+    const rate = ctx.rate || RATE, now = ctx.now(), arr = (rate.get(chat) || []).filter(function (t) { return now - t < 10000; }); arr.push(now); rate.set(chat, arr);
+    if (rate.size > 5000) rate.clear();
+    if (arr.length > 8) return { drop: true, why: "rate", first: arr.length === 9 };
+  }
+  return { drop: false };
 }
 // Ochiq o'yinlar (rejalashtirilgan — publishAt kelajakda — ko'rinmaydi). Faqat server o'qiydi.
 async function listGames(ctx, limit) {
@@ -86,6 +113,70 @@ async function listGames(ctx, limit) {
   return docs.filter(function (d) { return d.title && (!d.publishAt || d.publishAt <= today); })
     .map(function (d) { return { id: String(d._id || d.id || ""), title: String(d.title), tagline: d.tagline || d.desc || "", status: d.status || "", img: /^https:\/\//.test(d.cover || "") ? d.cover : (/^https:\/\//.test(d.icon || "") ? d.icon : "") }; })
     .filter(function (g) { return g.id; }).slice(0, limit || 50);
+}
+// ---- 3.3: /admin paneli yordamchilari (faqat admin; matnlar o'zbekcha)
+const tash = function (iso) { const d = new Date(Date.parse(iso) + 5 * 3600000); return isNaN(d) ? "—" : ("0" + d.getUTCDate()).slice(-2) + "." + ("0" + (d.getUTCMonth() + 1)).slice(-2) + " " + ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2); };
+function adminKeyboard() {
+  return { inline_keyboard: [[{ text: "📊 Statistika", callback_data: "ad:stats" }, { text: "🧾 Buyurtmalar", callback_data: "ad:ord" }], [{ text: "🩺 Bot holati", callback_data: "ad:hlth" }, { text: "⚙️ Menyuni o'rnatish", callback_data: "ad:setup" }], [{ text: "📣 E'lon yuborish", callback_data: "ad:bc" }]] };
+}
+const adminBack = { inline_keyboard: [[{ text: "⬅️ Panel", callback_data: "ad:menu" }]] };
+const ADMIN_HEAD = "🛠 <b>Admin paneli</b>\n\nKerakli bo'limni tanlang:";
+async function adminStats(ctx) {
+  const out = ["📊 <b>Statistika</b>", ""];
+  try {
+    const subs = await ctx.fs.subscribers(500), n = function (f) { return subs.filter(function (u) { return u[f] !== false; }).length; };
+    out.push("🔔 Obunachilar: <b>" + subs.length + (subs.length >= 500 ? "+" : "") + "</b>\n   🎮 " + n("tGames") + " · 📰 " + n("tNews") + " · 📣 " + n("tAds"));
+  } catch (e) { out.push("🔔 Obunachilar: ma'lumot olinmadi"); }
+  try { const u = await ctx.fs.list("tg_users", 300); out.push("💬 Botdan foydalanganlar: <b>" + u.length + (u.length >= 300 ? "+" : "") + "</b>"); } catch (e) {}
+  try {
+    const o = await ctx.fs.list("tg_orders", 200), now = ctx.now(), c = function (ms) { return o.filter(function (x) { return now - Date.parse(x.createdAt) < ms; }).length; };
+    out.push("🧾 Buyurtmalar: <b>" + o.length + (o.length >= 200 ? "+" : "") + "</b> (24 soatda " + c(864e5) + ", 7 kunda " + c(6048e5) + ")");
+  } catch (e) { out.push("🧾 Buyurtmalar: ma'lumot olinmadi"); }
+  return out.join("\n");
+}
+async function adminOrders(ctx) {
+  const o = (await ctx.fs.list("tg_orders", 200)).sort(function (a, b) { return Date.parse(b.createdAt) - Date.parse(a.createdAt); }).slice(0, 5);
+  if (!o.length) return "🧾 Hozircha buyurtma yo'q.";
+  return "🧾 <b>Oxirgi buyurtmalar</b>\n\n" + o.map(function (x, i) { return (i + 1) + ". " + tash(x.createdAt) + " · <b>" + esc(cut(x.customerName, 30)) + "</b>\n   " + esc(cut(x.service, 40)) + " · " + esc(cut(x.contact, 40)); }).join("\n\n");
+}
+async function healthText(ctx) {
+  const r = await ctx.call("getWebhookInfo", {}), w = (r.data && r.data.result) || {};
+  return r.ok ? "🩺 Webhook: " + (w.url ? "✅ ulangan" : "❌ ulanmagan") + "\nKutayotgan update: " + (w.pending_update_count || 0) + (w.last_error_date ? "\nOxirgi xato: " + new Date(w.last_error_date * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC — " + cut(w.last_error_message, 160) : "\nXato yo'q ✅") : "⚠️ Telegram'dan holatni olib bo'lmadi.";
+}
+async function setupBot(ctx) {
+  const res = [];
+  for (const code of [""].concat(L.LANGS.filter(function (c) { return c !== "uz"; }))) {
+    const p = { commands: L.COMMANDS.map(function (c) { return { command: c[0], description: c[1][L.li(code || "uz")] }; }) };
+    if (code) p.language_code = code;
+    res.push((await ctx.call("setMyCommands", p)).ok);
+  }
+  res.push((await ctx.call("setChatMenuButton", { menu_button: { type: "web_app", text: "🎮 PixelCore", web_app: { url: SITE + "/" } } })).ok);
+  return res.every(Boolean) ? "✅ Buyruqlar menyusi (uz/ru/en) va 'Ilovani ochish' tugmasi o'rnatildi." : "⚠️ Ba'zi sozlamalar o'rnatilmadi (" + res.map(function (x) { return x ? "✓" : "✗"; }).join("") + "). Qayta urinib ko'ring.";
+}
+// ---- 3.3: /download — chiqqan o'yinlar, rasmiy yuklab olish havolalari, "Nima yangi"
+const OSN = { android: "Android", windows: "Windows", mac: "macOS" };
+async function dlGames(ctx) {
+  if (!ctx.fs.configured || typeof ctx.fs.list !== "function") return [];
+  const today = new Date(ctx.now() + 5 * 3600000).toISOString().slice(0, 10);
+  return (await ctx.fs.list("games", 100)).filter(function (d) { return d.title && d.status === "Chiqarilgan" && (!d.publishAt || d.publishAt <= today); }).map(function (d) {
+    const l = d.links && typeof d.links === "object" ? d.links : {}, links = {};   // games.links = { android, windows, mac } (js/core.js gameLinks bilan bir xil; eski "link" — Android)
+    [["android", l.android || d.link], ["windows", l.windows], ["mac", l.mac]].forEach(function (p) { if (/^https:\/\//.test(p[1] || "")) links[p[0]] = p[1]; });
+    return { id: String(d._id || ""), title: String(d.title), version: d.version || "", changelog: d.changelog || "", links: links };
+  }).filter(function (g) { return g.id && /^[A-Za-z0-9_-]{1,58}$/.test(g.id) && Object.keys(g.links).length; });
+}
+function dlListView(lang, games) {
+  if (!games.length) return { text: L.tr(lang, "dlNone"), kb: { inline_keyboard: [[{ text: L.tr(lang, "bBack"), callback_data: "menu" }]] } };
+  const rows = games.slice(0, 8).map(function (g) { return [{ text: "⬇️ " + cut(g.title, 30) + (g.version ? " " + cut(g.version, 10) : ""), callback_data: "dl:" + g.id }]; });
+  rows.push([{ text: L.tr(lang, "bBack"), callback_data: "menu" }]);
+  return { text: L.tr(lang, "dlHead"), kb: { inline_keyboard: rows } };
+}
+function dlGameView(lang, g) {
+  const n = Notes.latest(g.changelog, 5);
+  const text = "🎮 <b>" + esc(cut(g.title, 80)) + "</b>" + (g.version ? " " + esc(cut(g.version, 20)) : "") + (n ? "\n\n<b>" + L.tr(lang, "dlNew") + (n.ver ? " (v" + esc(n.ver) + ")" : "") + ":</b>\n" + n.items.map(function (x) { return "• " + esc(x); }).join("\n") : "") + "\n\n" + L.tr(lang, "dlPick");
+  const rows = Object.keys(g.links).map(function (k) { return [{ text: "⬇️ " + OSN[k], url: g.links[k] }]; });
+  rows.push([{ text: L.tr(lang, "dlPage"), web_app: { url: SITE + "/app.html?id=" + encodeURIComponent(g.id) } }]);
+  rows.push([{ text: L.tr(lang, "bBack"), callback_data: "dl" }]);
+  return { text: text, kb: { inline_keyboard: rows } };
 }
 function gamesView(lang, games) {
   if (!games.length) return { text: L.tr(lang, "gamesNone"), kb: { inline_keyboard: [[{ text: L.tr(lang, "bBack"), callback_data: "menu" }]] } };
@@ -137,8 +228,10 @@ async function handle(update, ctx) {
   if (q && q.message && q.message.chat && q.message.chat.type === "private" && typeof q.data === "string") {
     const chat = q.message.chat.id, mid = q.message.message_id, edit = function (text, kb, html) { return ctx.call("editMessageText", { chat_id: chat, message_id: mid, text: text, parse_mode: html ? "HTML" : undefined, reply_markup: kb }); };
     const ans = function (text) { return ctx.call("answerCallbackQuery", { callback_query_id: q.id, text: text, show_alert: false }); };
-    const known = /^(srv|menu|ord|gm|sub|bc_go|bc_no|st:[mgnao]|lg:(uz|ru|en)|o:[0-5])$/.test(q.data);
+    const known = /^(srv|menu|ord|gm|sub|bc_go|bc_no|st:[mgnao]|lg:(uz|ru|en)|o:[0-5]|dl(:[A-Za-z0-9_-]{1,58})?|ad:(menu|stats|ord|hlth|setup|bc))$/.test(q.data);
     if (!known) return false;
+    const gt = await gate(update, ctx, chat, q.from);
+    if (gt.drop) { await ans(gt.why === "rate" && gt.first ? L.tr(L.pickLang(q.from && q.from.language_code), "slow") : undefined); return true; }
     const lang = await userLang(ctx, q.from, chat), T = function (k, v) { return L.tr(lang, k, v); };
     if (q.data === "srv") { await ans(); await edit(svcText(lang), servicesKeyboard(lang), true); return true; }
     if (q.data === "menu") { await ans(); await edit(T("start"), keyboard(lang)); return true; }
@@ -146,6 +239,27 @@ async function handle(update, ctx) {
     if (q.data === "gm") {
       await ans(); let g = []; try { g = await listGames(ctx, 50); } catch (e) {}
       const v = gamesView(lang, g); await edit(v.text, v.kb, true); return true;
+    }
+    if (q.data === "dl" || /^dl:/.test(q.data)) {
+      let g = []; try { g = await dlGames(ctx); } catch (e) {}
+      await ans();
+      if (q.data === "dl") { const v = dlListView(lang, g); await edit(v.text, v.kb, true); return true; }
+      const one = g.filter(function (x) { return x.id === q.data.slice(3); })[0];
+      if (!one) { const v = dlListView(lang, g); await edit(v.text, v.kb, true); return true; }
+      const v = dlGameView(lang, one); await edit(v.text, v.kb, true); return true;
+    }
+    if (/^ad:/.test(q.data)) {
+      if (!isAdmin(env, q.from && q.from.id)) return false;
+      await ans();
+      try {
+        if (q.data === "ad:menu") await edit(ADMIN_HEAD, adminKeyboard(), true);
+        else if (q.data === "ad:stats") await edit(await adminStats(ctx), adminBack, true);
+        else if (q.data === "ad:ord") await edit(await adminOrders(ctx), adminBack, true);
+        else if (q.data === "ad:hlth") await edit(esc(await healthText(ctx)), adminBack, true);
+        else if (q.data === "ad:setup") await edit(await setupBot(ctx), adminBack, true);
+        else if (q.data === "ad:bc") await edit("📣 <b>E'lon yuborish</b>\n\nBotga yozing:\n<code>/broadcast Matn</code>\n\nAvval ko'rib chiqasiz, so'ng tasdiqlaysiz. Obunachilarning \"E'lonlar\" mavzusini o'chirganlariga yuborilmaydi.", adminBack, true);
+      } catch (e) { await edit("⚠️ Xatolik. Keyinroq urinib ko'ring.", adminBack, true); }
+      return true;
     }
     const lg = /^lg:(uz|ru|en)$/.exec(q.data);
     if (lg) {
@@ -195,6 +309,8 @@ async function handle(update, ctx) {
   const chat = m.chat.id, reply = function (text, extra) { return ctx.call("sendMessage", Object.assign({ chat_id: chat, text: text }, extra)); };
   const cm = /^\/(\w+)(?:@\w+)?(?:\s+([\s\S]*))?$/.exec(m.text);
   const cmd = cm ? cm[1].toLowerCase() : "", arg = cm && cm[2] ? cm[2].trim() : "";
+  const gt = await gate(update, ctx, chat, m.from);
+  if (gt.drop) { if (gt.why === "rate" && gt.first) await reply(L.tr(L.pickLang(m.from && m.from.language_code), "slow")); return true; }
   const lang = await userLang(ctx, m.from, chat), T = function (k, v) { return L.tr(lang, k, v); };
 
   // Ko'p bosqichli buyurtma: holat Firestore'da saqlanadi, restartdan keyin ham davom etadi.
@@ -247,6 +363,10 @@ async function handle(update, ctx) {
   if (cmd === "contact") { await reply(T("contact") + ADMIN + "\n🌍 " + SITE + "/contact.html"); return true; }
   if (cmd === "order") { await reply(T("pickSvc"), { reply_markup: orderKeyboard(lang) }); return true; }
   if (cmd === "lang") { await reply(T("langAsk"), { reply_markup: langKeyboard() }); return true; }
+  if (cmd === "download") {
+    let g = []; try { g = await dlGames(ctx); } catch (e) {}
+    const v = dlListView(lang, g); await reply(v.text, { parse_mode: "HTML", reply_markup: v.kb }); return true;
+  }
   if (cmd === "games") {
     let g = []; try { g = await listGames(ctx, 50); } catch (e) {}
     const v = gamesView(lang, g); await reply(v.text, { parse_mode: "HTML", reply_markup: v.kb }); return true;
@@ -262,21 +382,9 @@ async function handle(update, ctx) {
     await reply(T("subOff")); return true;
   }
   if (isAdmin(env, m.from && m.from.id)) {
-    if (cmd === "setup") {
-      // Bir marta (yoki matnlar o'zgarganda) ishga tushiring: buyruqlar menyusi (3 til) va chatdagi "Ilovani ochish" tugmasi.
-      const res = [];
-      for (const code of [""].concat(L.LANGS.filter(function (c) { return c !== "uz"; }))) {
-        const p = { commands: L.COMMANDS.map(function (c) { return { command: c[0], description: c[1][L.li(code || "uz")] }; }) };
-        if (code) p.language_code = code;
-        res.push((await ctx.call("setMyCommands", p)).ok);
-      }
-      res.push((await ctx.call("setChatMenuButton", { menu_button: { type: "web_app", text: "🎮 PixelCore", web_app: { url: SITE + "/" } } })).ok);
-      await reply(res.every(Boolean) ? "✅ Buyruqlar menyusi (uz/ru/en) va 'Ilovani ochish' tugmasi o'rnatildi." : "⚠️ Ba'zi sozlamalar o'rnatilmadi (" + res.map(function (x) { return x ? "✓" : "✗"; }).join("") + "). Qayta urinib ko'ring."); return true;
-    }
-    if (cmd === "health") {
-      const r = await ctx.call("getWebhookInfo", {}), w = (r.data && r.data.result) || {};
-      await reply(r.ok ? "🩺 Webhook: " + (w.url ? "✅ ulangan" : "❌ ulanmagan") + "\nKutayotgan update: " + (w.pending_update_count || 0) + (w.last_error_date ? "\nOxirgi xato: " + new Date(w.last_error_date * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC — " + cut(w.last_error_message, 160) : "\nXato yo'q ✅") : "⚠️ Telegram'dan holatni olib bo'lmadi."); return true;
-    }
+    if (cmd === "admin") { await reply(ADMIN_HEAD, { parse_mode: "HTML", reply_markup: adminKeyboard() }); return true; }
+    if (cmd === "setup") { await reply(await setupBot(ctx)); return true; }
+    if (cmd === "health") { await reply(await healthText(ctx)); return true; }
     if (cmd === "business_on" || cmd === "business_off") {
       if (!ctx.fs.configured) { await reply("⚠️ Firestore sozlanmagan."); return true; }
       try { await ctx.fs.patch("tg_business_settings", "global", { enabled: cmd === "business_on", updatedAt: new Date(ctx.now()) }); await reply(cmd === "business_on" ? "✅ Business avtomatik javoblari yoqildi." : "🔕 Business avtomatik javoblari o'chirildi."); }
@@ -395,7 +503,7 @@ async function handler(req, res, deps) {
   try {
     const fs = (deps && deps.fs) || fsMod.create({ env: env, fetch: doFetch });
     const ctx = {
-      env: env, fs: fs, fetch: doFetch, now: (deps && deps.now) || Date.now, sleep: (deps && deps.sleep) || function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); },
+      env: env, fs: fs, fetch: doFetch, rate: deps && deps.rate, now: (deps && deps.now) || Date.now, sleep: (deps && deps.sleep) || function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); },
       call: async function (method, payload) {
         const r = await doFetch("https://api.telegram.org/bot" + token + "/" + method, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
         if (!r.ok) console.error(method + " status", r.status); // token logga yozilmaydi
